@@ -74,7 +74,7 @@ RewriteRule ^.*$ - [E=PATH_CMS:]
 RewriteRule ^.*$ - [E=PATH_CMS:/CMS,E=PATH:/%1]
 
 # Only allow access to code when it's the index
-	RewriteCond %{REQUEST_FILENAME} \.php$
+	RewriteCond %{REQUEST_FILENAME} \.(phps?|phtml|phar|pht)$ [NC]
 	RewriteCond %{REQUEST_FILENAME} !/CORE/index\.php$
 	RewriteCond %{REQUEST_FILENAME} !/CORE/CMS/index\.php$
 RewriteRule ^.+$ - [F]
@@ -125,6 +125,8 @@ RewriteRule ^.*$ /CORE%{ENV:PATH_CMS}/index.php%{ENV:PATH} [L]
 # Allow compression
 AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css
 AddOutputFilterByType DEFLATE application/html application/xml application/xhtml+xml application/rss+xml application/javascript application/json image/svg+xml
+# Set direct output charset
+AddCharset UTF-8 .txt .css .js
 
 # Pass input authorization headers
 CGIPassAuth on
@@ -134,5 +136,10 @@ SetEnv ap_trust_cgilike_cl 1
 
 # Set always applicable headers
 Header always set X-Content-Type-Options "nosniff"
+
+# Set CSP on directly-served content. SVG: neutralise scripts.
+<FilesMatch "\.svgz?$">
+	Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+</FilesMatch>
 
 #Header always set 1100CC_DEBUG "%{SITE_NAME}e"

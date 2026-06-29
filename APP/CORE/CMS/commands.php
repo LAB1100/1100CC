@@ -119,7 +119,10 @@
 	SiteStartEnvironment::cooldownModules();
 	
 	$JSON->data_feedback = SiteEndEnvironment::getFeedback();
-	
+	$str_token = SiteStartEnvironment::getSessionToken(true);
+	if ($str_token) {
+		$JSON->token = $str_token;
+	}
 	$JSON = Log::addToObject($JSON);
 	$JSON->timestamp = date('c');
 	if (Settings::get('timing') === true) {

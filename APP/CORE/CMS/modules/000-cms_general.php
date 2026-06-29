@@ -486,14 +486,14 @@ class cms_general extends base_module {
 	
 	public static function createDropdown($arr, $selected = false, $empty = false, $label_column = 'name', $id_column = 'id', $arr_options = []) {
 		
-		$is_strict = ($arr_options['strict'] ?? false);
+		$do_strict = ($arr_options['strict'] ?? false);
 
 		$return = ($empty ? '<option value="">'.(is_string($empty) ? $empty : '').'</option>' : '');
 		
 		// Support for multiple select
 		if (!is_array($selected)) {
 			
-			if (!$is_strict) {
+			if (!$do_strict) {
 				$selected = ($selected ?: '');
 			}
 			
@@ -523,7 +523,9 @@ class cms_general extends base_module {
 					}
 				}
 				
-				$return .= '<option value="'.strEscapeHTML($arr_option[$id_column]).'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').(in_array($arr_option[$id_column], $selected, $is_strict) ? ' selected="selected"' : '').'>'.Labels::addContainer(strEscapeHTML($str_label)).'</option>';
+				$is_selected = in_array($arr_option[$id_column], $selected, $do_strict);
+				
+				$return .= '<option value="'.strEscapeHTML($arr_option[$id_column]).'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($is_selected ? ' selected="selected"' : '').'>'.Labels::addContainer(strEscapeHTML($str_label)).'</option>';
 			}
 		}
 		
@@ -537,9 +539,13 @@ class cms_general extends base_module {
 		return $return;
 	}
 	
-	public static function createSelector($arr, $name, $selected = [], $label_column = 'name', $id_column = 'id') {
+	public static function createSelector($arr, $name, $selected = [], $label_column = 'name', $id_column = 'id', $arr_options = []) {
 		
 		$return = '';
+		
+		$label_column = ($label_column ?? 'name');
+		$id_column = ($id_column ?? 'id');
+		$do_strict = ($arr_options['strict'] ?? false);
 		
 		foreach ($arr as $arr_option) {
 			
@@ -551,15 +557,21 @@ class cms_general extends base_module {
 				}
 			}
 			
-			$return .= '<label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="checkbox" name="'.($name ? $name.'['.$arr_option[$id_column].']' : $arr_option[$id_column]).'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($selected == 'all' || in_array($arr_option[$id_column], $selected) ? ' checked="checked"' : '').' /><span>'.Labels::addContainer($arr_option[$label_column]).'</span></label>';
+			$is_checked = ($selected == 'all' || in_array($arr_option[$id_column], $selected, $do_strict));
+			
+			$return .= '<label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="checkbox" name="'.($name ? $name.'['.$arr_option[$id_column].']' : $arr_option[$id_column]).'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($is_checked ? ' checked="checked"' : '').' /><span>'.Labels::addContainer($arr_option[$label_column]).'</span></label>';
 		}
 		
 		return $return;
 	}
 	
-	public static function createSelectorRadio($arr, $name, $selected = false, $label_column = 'name', $id_column = 'id') {
+	public static function createSelectorRadio($arr, $name, $selected = false, $label_column = 'name', $id_column = 'id', $arr_options = []) {
 		
 		$return = '';
+		
+		$label_column = ($label_column ?? 'name');
+		$id_column = ($id_column ?? 'id');
+		$do_strict = ($arr_options['strict'] ?? false);
 		
 		foreach ($arr as $arr_option) {
 			
@@ -570,8 +582,10 @@ class cms_general extends base_module {
 					$arr_attributes[] = $key.'="'.$value.'"';
 				}
 			}
+			
+			$is_checked = ($do_strict ? $arr_option[$id_column] === $selected : $arr_option[$id_column] == $selected);
 				
-			$return .= '<label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="radio" name="'.$name.'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($arr_option[$id_column] == $selected ? ' checked="checked"' : '').' /><span>'.Labels::addContainer($arr_option[$label_column]).'</span></label>';
+			$return .= '<label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="radio" name="'.$name.'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($is_checked ? ' checked="checked"' : '').' /><span>'.Labels::addContainer($arr_option[$label_column]).'</span></label>';
 		}
 		
 		return $return;
@@ -583,6 +597,7 @@ class cms_general extends base_module {
 		
 		$label_column = ($label_column ?? 'name');
 		$id_column = ($id_column ?? 'id');
+		$do_strict = ($arr_options['strict'] ?? false);
 		
 		foreach ($arr as $arr_option) {
 			
@@ -595,7 +610,9 @@ class cms_general extends base_module {
 				}
 			}
 			
-			$return .= '<li'.($str_class ? ' class="'.$str_class.'"' : '').'><label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="checkbox" name="'.($name ? $name.'['.$arr_option[$id_column].']' : $arr_option[$id_column]).'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($selected == 'all' || in_array($arr_option[$id_column], $selected) ? ' checked="checked"' : '').' /><div>'.Labels::addContainer($arr_option[$label_column]).'</div></label></li>';
+			$is_checked = ($selected == 'all' || in_array($arr_option[$id_column], $selected, $do_strict));
+			
+			$return .= '<li'.($str_class ? ' class="'.$str_class.'"' : '').'><label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="checkbox" name="'.($name ? $name.'['.$arr_option[$id_column].']' : $arr_option[$id_column]).'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($is_checked ? ' checked="checked"' : '').' /><div>'.Labels::addContainer($arr_option[$label_column]).'</div></label></li>';
 		}
 		
 		$return .= '</ul>';
@@ -609,6 +626,7 @@ class cms_general extends base_module {
 		
 		$label_column = ($label_column ?? 'name');
 		$id_column = ($id_column ?? 'id');
+		$do_strict = ($arr_options['strict'] ?? false);
 		
 		foreach ($arr as $arr_option) {
 			
@@ -621,7 +639,9 @@ class cms_general extends base_module {
 				}
 			}
 			
-			$return .= '<li'.($str_class ? ' class="'.$str_class.'"' : '').'><label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="radio" name="'.$name.'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($arr_option[$id_column] == $selected ? ' checked="checked"' : '').' /><div>'.Labels::addContainer($arr_option[$label_column]).'</div></label></li>';
+			$is_checked = ($do_strict ? $arr_option[$id_column] === $selected : $arr_option[$id_column] == $selected);
+			
+			$return .= '<li'.($str_class ? ' class="'.$str_class.'"' : '').'><label'.(!empty($arr_option['title']) ? ' title="'.Labels::addContainer(strEscapeHTML($arr_option['title'])).'"' : '').'><input type="radio" name="'.$name.'" value="'.$arr_option[$id_column].'"'.($arr_attributes ? ' '.implode(' ', $arr_attributes) : '').($is_checked ? ' checked="checked"' : '').' /><div>'.Labels::addContainer($arr_option[$label_column]).'</div></label></li>';
 		}
 		
 		$return .= '</ul>';

@@ -28,7 +28,7 @@ class ParseXML2JSON {
 	
 	public function get($flags = 0) {
 		
-		return value2JSON($this->serializer, $flags);
+		return value2JSON($this->serializer, JSON_DEFAULT_ENCODE | $flags);
 	}
 }
 

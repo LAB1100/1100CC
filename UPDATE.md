@@ -253,3 +253,7 @@ Run SQL queries in database 1100CC:
 ALTER TABLE `core_users` CHANGE `last_login` `login_date` DATETIME NULL DEFAULT NULL, CHANGE `ip` `login_ip` VARBINARY(16) NULL DEFAULT NULL, CHANGE `ip_proxy` `login_ip_proxy` VARBINARY(16) NULL DEFAULT NULL;
 ALTER TABLE `core_users` ADD `login_identifier` VARCHAR(10) NULL DEFAULT NULL AFTER `lang_code`;
 ```
+
+## VERSION 10.10
+
+Update 1100CC [1100CC.core_labels.en.sql](/setup/1100CC.core_labels.en.sql).

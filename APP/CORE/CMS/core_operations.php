@@ -470,7 +470,6 @@
 	function onUserPoll($func_poll, $func_abort) {
 		
 		SiteStartEnvironment::checkCookieSupport();
-						
 		SiteStartEnvironment::stopSession();
 		
 		$num_count = 0;
@@ -491,6 +490,7 @@
 				
 				// Check if session has loaded elsewhere
 				if (!SiteStartEnvironment::checkSession()) {
+					
 					$func_abort();
 					exit;
 				}
@@ -504,7 +504,7 @@
 			usleep(($num_count < 10 ? 20000 : 100000)); // 100ms, first 10 loops 20ms
 			$num_count++;
 		}
-				
+
 		// Not aborted, continue
 		SiteStartEnvironment::startSession();
 	}
@@ -512,7 +512,6 @@
 	function onUserPollContinuous($func_poll, $func_abort) { // Keep polling continuously, without sleep, but do keep track of checking state 
 		
 		SiteStartEnvironment::checkCookieSupport();
-
 		SiteStartEnvironment::stopSession();
 		
 		$num_time = microtime(true);
@@ -525,7 +524,7 @@
 			if (($num_cur_time - $num_time) > ($num_count < 10 ? 0.2 : 0.1)) { // 100ms, first 10 loops 20ms
 			
 				$is_alive = Mediator::checkState(); // Check connection
-			
+		
 				if (!$is_alive) {
 					
 					$func_abort();
@@ -538,6 +537,7 @@
 					
 					// Check if session has loaded elsewhere
 					if (!SiteStartEnvironment::checkSession()) {
+						
 						$func_abort();
 						exit;
 					}
@@ -572,7 +572,7 @@
 	const BIT_MODE_ADD = 1;
 	const BIT_MODE_SUBTRACT = 2;
 	
-	function bitHasMode($bit, ...$bit_flags) {
+	function bitHasMode(int $bit, int ...$bit_flags): bool {
 		
 		foreach ($bit_flags as $bit_flag) {
 			
@@ -584,18 +584,19 @@
 		return false;
 	}
 	
-	function bitUpdateMode($bit, $mode, ...$bit_flags) {
+	function bitUpdateMode(int $bit, int $mode, int ...$bit_flags): int {
+		
+		$mask = 0;
 		
 		foreach ($bit_flags as $bit_flag) {
-			
-			if ($mode === BIT_MODE_ADD) {
-				$bit |= $bit_flag;
-			} else if ($mode === BIT_MODE_SUBTRACT) {
-				$bit &= ~$bit_flag;
-			}
+			$mask |= $bit_flag;
 		}
-		
-		return $bit;
+
+		return match($mode) {
+			BIT_MODE_ADD => $bit | $mask,
+			BIT_MODE_SUBTRACT => $bit & ~$mask,
+			default => $bit
+		};
 	}
 		
 	function isPath($str_path) {
@@ -727,17 +728,22 @@
 		
 		$str_secret = '';
 		$str_characters = ($str_characters ? $str_characters : 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ023456789');
+		$num_max = strlen($str_characters) - 1;
 		
 		for ($i = 0; $i < $num_length; $i++) {
-			
-			$num_generate = rand(0, strlen($str_characters));
-			$str_append = substr($str_characters, $num_generate, 1);
-			$str_secret .= $str_append;
+		
+			$num_generate = random_int(0, $num_max); // CSPRNG
+			$str_secret .= $str_characters[$num_generate];
 		}
 		
 		return $str_secret;
 	}
 	
+	function generateToken($num_bytes = 32) {
+
+		return bin2hex(random_bytes($num_bytes)); // Output is 2 * $num_bytes in hex chars
+	}
+
 	function generateSecret($num_length, $str_charset = 'unicode') {
 		
 		$str_secret = '';
@@ -745,9 +751,9 @@
 		for ($i = 0; $i < $num_length; $i++) {
 			
 			if ($str_charset == 'ascii') {
-				$str_secret .= chr(mt_rand(33, 255)); // ASCII
+				$str_secret .= chr(random_int(33, 255)); // ASCII, CSPRNG
 			} else {
-				$str_secret .= mb_convert_encoding('&#'.mt_rand(33, 1000).';', 'UTF-8', 'HTML-ENTITIES'); // Unicode
+				$str_secret .= mb_convert_encoding('&#'.random_int(33, 1000).';', 'UTF-8', 'HTML-ENTITIES'); // Unicode, CSPRNG
 			}
 		}
 		
@@ -805,16 +811,15 @@
 		return hash('md5', $value);
 	}
 	
-	function value2JSON($value, $flags = 0, $do_default = true) {
-		
-		$flags = ($do_default ? (JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR | $flags) : $flags);
+	const JSON_DEFAULT_ENCODE = (JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+	const JSON_DEFAULT_DECODE = JSON_OBJECT_AS_ARRAY;
+	
+	function value2JSON($value, $flags = JSON_DEFAULT_ENCODE) {
 		
 		return json_encode($value, $flags);
 	}
 	
-	function JSON2Value($json, $flags = 0, $do_default = true) {
-				
-		$flags = ($do_default ? (JSON_OBJECT_AS_ARRAY | $flags) : $flags);
+	function JSON2Value($json, $flags = JSON_DEFAULT_DECODE) {
 		
 		return json_decode($json, null, 512, $flags);
 	}
@@ -934,7 +939,25 @@
 		
 		return number_format($nr, $decimals, '.', SYMBOL_SPACE_MATHEMATICAL);
 	}
+	
+	function numRoundBetter($number, $precision = 0, $mode = PHP_ROUND_HALF_UP) {
+		
+		if ($mode === true || $mode === false) {
 			
+			$factor = pow(10, $precision);
+
+			return ($mode === true ? (ceil($number * $factor) / $factor) : (floor($number * $factor) / $factor));
+		}
+		
+		return round($number, $precision, $mode);
+	}
+	function numRoundBetterUp($number, $precision = 0) {
+		return numRoundBetter($number, $precision, true);
+	}
+	function numRoundBetterDown($number, $precision = 0) {
+		return numRoundBetter($number, $precision, false);
+	}
+		
 	function ip2Hex($ip) {
 	
 		$ip = explode('.', $ip);
@@ -1172,6 +1195,19 @@
 	function strRegularExpression($str, $str_pattern, $str_flags, $str_template) {
 		
 		return preg_replace('/'.$str_pattern.'/u'.$str_flags, $str_template, $str); // Enable unicode support 'u'
+	}
+	
+	function str2RegularExpressionFunction($str, &$arr_expression_settings = null) { // /pattern/flags:template
+		
+		if (!$str || !preg_match('/^\/([^\/]*)\/([a-zA-Z]*):(.*)$/s', $str, $arr_match)) {
+			return;
+		}
+			
+		$arr_expression_settings = parseRegularExpression($arr_match[1], $arr_match[2], $arr_match[3], true);
+		
+		$func = fn($v) => strRegularExpression($v, $arr_expression_settings['pattern'], $arr_expression_settings['flags'], $arr_expression_settings['template']);
+		
+		return $func;
 	}
 	
 	function parseValue($value, $what, $keep_null = false) {
@@ -1451,27 +1487,32 @@
 		return $arr_sorted + $arr;
 	}
 	
-	function arrInsert(&$arr, $pos, $arr_insert, $before = false) {
+	function arrInsert(&$arr, $pos, $arr_insert, $do_before = false) {
 		
 		if (is_integer($pos)) {
 			
-			array_splice($arr, $pos+1, 0, $arr_insert);
+			$num_pos = $pos + 1;
+			array_splice($arr, $num_pos, 0, $arr_insert);
 		} else {
 			
-			$pos = array_search($pos, array_keys($arr))+(!$before ? 1 : 0);
+			$arr_lookup = $arr;
+			$arr_lookup = array_flip(array_keys($arr_lookup));
+			$num_pos = ($arr_lookup[$pos] ?? 0) + (!$do_before ? 1 : 0);
 				
-			if (!$before && $pos == count($arr)) {
+			if (!$do_before && $num_pos == count($arr)) {
 				
 				$arr += $arr_insert;
 			} else {
 				
 				$arr = array_merge(
-					array_slice($arr, 0, $pos),
+					array_slice($arr, 0, $num_pos),
 					$arr_insert,
-					array_slice($arr, $pos)
+					array_slice($arr, $num_pos)
 				);
 			}
 		}
+		
+		return $num_pos;
 	}
 	
 	function arrMerge(...$arrs) { // Merge arrays: string keys will be overwitten
@@ -1755,6 +1796,9 @@
 				}
 				$format->sanitise();
 			}
+			if ($arr_options['sanitise_xpaths']) {
+				$format->sanitiseByXPaths($arr_options['sanitise_xpaths']);
+			}			
 			
 			if ($arr_options['extract']) {
 				$format->extractParagraphs($arr_options['extract']);
@@ -1763,6 +1807,11 @@
 				}
 			}
 			$format->cacheImages();
+			
+			$format->setPreserveSpacing();
+			if (Response::getFormat() & Response::OUTPUT_TEXT) {
+				$format->setPreserveSpacing(false);
+			}
 			
 			if (Response::getFormat() & Response::RENDER_XML) {
 				$body = $format->getXHTML();

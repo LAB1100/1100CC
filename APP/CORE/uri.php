@@ -38,7 +38,8 @@
 				message(parseBody($arr_uri['remark']), 'DESCRIPTION', LOG_CLIENT);
 			}
 			
-			message('<a href="'.$str_url.'">'.$str_url.'</a>', 'URL', LOG_CLIENT);
+			$str_html_url = strEscapeHTML($str_url);
+			message('<a href="'.$str_html_url.'">'.$str_html_url.'</a>', 'URL', LOG_CLIENT);
 			
 			$obj = Log::addToObject(Response::getObject());
 			
@@ -48,7 +49,7 @@
 			
 			$page->addScript("
 				window.setTimeout(function() {
-						window.location.href='".$str_url."'
+						window.location.href=".value2JSON($str_url, JSON_DEFAULT_ENCODE & ~JSON_UNESCAPED_SLASHES)."
 					}, ".$arr_uri_translator['delay']."
 				);
 			");
@@ -60,7 +61,7 @@
 			}
 			
 			$page->addHeadtag('<noscript>
-				<meta http-equiv="refresh" content="'.($arr_uri_translator['delay']/1000).';URL=\''.$str_url.'/\'" />
+				<meta http-equiv="refresh" content="'.($arr_uri_translator['delay']/1000).';URL=\''.strEscapeHTML($str_url).'/\'" />
 			</noscript>');
 			
 			Response::stop($page->getPage(), '');

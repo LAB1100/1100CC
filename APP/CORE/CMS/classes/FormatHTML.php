@@ -10,8 +10,9 @@
 class FormatHTML {
 	
 	protected $html = '';
-	protected $doc = false;
-	protected $arr_sanitise = false;
+	protected $doc = null;
+	protected $arr_sanitise = null;
+	protected $do_spacing = false;
 	
 	public $count_paragraphs = 0;
 	public $count_elements_removed = 0;
@@ -40,12 +41,18 @@ class FormatHTML {
 		$this->doc = new HTMLDocument($this->html);
 	}
 	
+	public function setPreserveSpacing($do_spacing = true) { // Hard-code spacing in HTML
+		
+		$this->do_spacing = (bool)$do_spacing;
+	}
+	
 	public function getHTML() {
 		
 		$this->html = $this->doc->getHTML();
 		
-		$this->html = str_replace("  ", " &#160;", $this->html); // Maintain spacing
-		$this->html = str_replace("\t", '<span class="tab"></span>', $this->html); // Tab
+		if ($this->do_spacing) {
+			$this->handlePreserveSpacing();
+		}
 		
 		return $this->html;
 	}
@@ -54,9 +61,10 @@ class FormatHTML {
 		
 		$this->html = $this->doc->getXHTML();
 		
-		$this->html = str_replace("  ", " &#160;", $this->html); // Maintain spacing
-		$this->html = str_replace("\t", '<span class="tab"></span>', $this->html); // Tab
-		
+		if ($this->do_spacing) {
+			$this->handlePreserveSpacing();
+		}
+
 		return $this->html;
 	}
 
@@ -75,7 +83,6 @@ class FormatHTML {
 			}
 			
 			if ($child->nodeName == 'p') {
-				
 				$this->count_paragraphs++;
 			}
 		}
@@ -151,14 +158,19 @@ class FormatHTML {
 				if ($child->hasAttributes()) {
 					
 					for ($i = $child->attributes->length - 1; $i >= 0; $i--) { // Need to go over list in reversed order to keep pointer on removal
-					
+				
 						$attribute = $child->attributes->item($i);
-						
-						if (isset($this->arr_sanitise['attributes'][$attribute->nodeName]) || strStartsWith($attribute->nodeName, 'data-')) {
+						$str_attribute = $attribute->nodeName;
+				
+						if (!isset($this->arr_sanitise['attributes'][$str_attribute]) && !strStartsWith($str_attribute, 'data-')) {
+							
+							$child->removeAttributeNode($attribute);
 							continue;
 						}
-						
-						$child->removeAttributeNode($attribute);
+				
+						if (($this->arr_sanitise['attributes'][$str_attribute] ?? null) === 'url' && !static::isSanitationSafeURL($attribute->nodeValue)) {
+							$child->removeAttributeNode($attribute);
+						}
 					}
 				}
 				
@@ -167,6 +179,18 @@ class FormatHTML {
 		};
 		
 		$func_walk($target);
+	}
+	
+	public function sanitiseByXPaths($arr_paths) {
+		
+		$xpath = new DOMXPath($this->doc);
+		
+		foreach ($arr_paths as $str_path) {
+			
+			foreach ($xpath->query($str_path) as $node) {
+				$node->parentNode->removeChild($node);
+			}
+		}
 	}
 	
 	public function addSanitationValues($arr_sanitise, $do_override = false) {
@@ -190,7 +214,7 @@ class FormatHTML {
 			$this->arr_sanitise['attributes'] += $arr_sanitise['attributes'];
 		}
 	}
-	
+		
 	protected function hasUntaggedContent() {
 		
 		$doc = new HTMLDocument($this->html);
@@ -214,10 +238,18 @@ class FormatHTML {
 	}
 	
 	protected function handleNewlines() {
+
+		$pattern_clean = '/<pre.*?>.*?<\/pre(?=>)(*SKIP)(*F)|>\s*\n+/si'; // Match <pre>...</pre (having end >) and SKIP it | match '>'whitespace/newlines pattern and replace it with only '>'
+		$this->html = preg_replace($pattern_clean, '>', $this->html);
+
+		$pattern_break = '/(<pre.*?>.*?<\/pre>)(*SKIP)(*F)|(\n)/si'; // Match <pre> to SKIP | match remaining newlines into <br />
+		$this->html = preg_replace($pattern_break, '<br />', $this->html);
+	}
 	
-		$this->html = preg_replace("/>\s*\n+/si", '><OutputNewline>', $this->html); // Keep and clean newlines between tags
-		$this->html = nl2br($this->html); // Add the newlines
-		$this->html = str_replace('<OutputNewline>', "\n", $this->html); // Restore newlines in output
+	protected function handlePreserveSpacing() {
+		
+		$this->html = str_replace("  ", " &#160;", $this->html); // Maintain spacing
+		$this->html = str_replace("\t", '<span class="tab"></span>', $this->html); // Maintain tabs
 	}
 		
 	public static function getTextContent($text) {
@@ -249,7 +281,7 @@ class FormatHTML {
 		
 		return $text;
 	}
-	
+
 	public static function test($str) {
 		
 		// Crude test to check if string contains possible set of html tags
@@ -380,7 +412,7 @@ class FormatHTML {
 		
 		return $pee;
 	}
-	
+
 	public static function getSanitationValues() {
 		
 		$arr_elements = [
@@ -437,15 +469,28 @@ class FormatHTML {
 		$arr_attributes = [
 			'id' => true,
 			'class' => true,
-			'href' => true,
-			'src' => true,
+			'href' => 'url',
+			'src' => 'url',
 			'target' => true,
 			'width' => true,
 			'height' => true,
 			'title' => true,
-			'cite' => true
+			'cite' => 'url'
 		];
 
 		return ['elements' => $arr_elements, 'attributes' => $arr_attributes];
+	}
+	
+	protected static function isSanitationSafeURL($str_value) {
+		
+		$str_value = preg_replace('/[\x00-\x20]+/', '', $str_value); // Browsers ignore control chars + whitespace when resolving the scheme (e.g. "java\tscript:", leading NULs)
+		
+		if (!preg_match('/^([a-z][a-z0-9+.-]*):/i', $str_value, $arr_match)) {
+			return true; // No scheme = relative/rooted/anchor/query = safe
+		}
+		
+		static $arr_schemes_safe = ['http' => true, 'https' => true, 'mailto' => true, 'tel' => true, 'ftp' => true];
+		
+		return isset($arr_schemes_safe[strtolower($arr_match[1])]);
 	}
 }

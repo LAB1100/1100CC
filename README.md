@@ -44,12 +44,12 @@ A couple of powerful feature highlights:
   * Connect and communicate with server-side programs or processes, e.g.: execute and evaluate simple tasks, integrate multi-threaded processes in C++, or run dynamic code in Python/JavaScript/Ruby through interactive shells.
 * Logging: output and store messages to client and system.
   * Status: Stream notifications to the client during a running request.
-  * Msg: Log informative messages to the system and send messages to the client when a request has finished. 
+  * Message: Log informative messages to the system and send messages to the client when a request has finished. 
   * Error: Throw and log errors with debugging information to the system and report (redacted) errors to the client.
 * Multilingual:
   * Use labels to provide text output based on the applicable (user/system) configured language.
   * In-text parse and substitution of language labels (e.g. `<h1>[L][msg_hello_1100cc]</h1>`) and language codes (e.g. `[[EN]] Hello 1100CC [[DE]] Hallo 1100CC [[ZH]] 你好，1100CC`).
-  * Fallback to a default language when a label in a specific label is missing.
+  * Fallback to a default language when a label in a specific language is missing.
 * Jobs:
   * Run scheduled tasks (e.g. cleanup procedures), or perform specific tasks (e.g. caching of advanced procedures), that have to be managed and consistent in a parallel-threaded web environment.
 * Other:

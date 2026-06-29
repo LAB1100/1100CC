@@ -8,8 +8,11 @@
  */
 
 class FileCache {
+	
+	const TYPE_IMAGE = 'img';
+	const TYPE_JSON = 'json';
 		
-	private $type = 'img';
+	private $type = self::TYPE_IMAGE;
 	private $str_path_url = null;
 	private $arr_options = [];
 	private $target = false;
@@ -20,6 +23,7 @@ class FileCache {
 	private $str_hash_url = null;
 	
 	private $do_check = true;
+	private $do_signature = true;
 	private $do_create_archive = false;
 	private $str_hash_filename = null;
 	private $str_path_source = null;
@@ -50,6 +54,8 @@ class FileCache {
 			$this->do_create_archive = getLabel('caching', 'D', true);
 		}
 		
+		$this->do_signature = $this->do_create_archive;
+
 		$str_path_archive = ($this->target == DIR_HOME ? DIR_ROOT_CACHE.DIR_HOME : DIR_SITE_CACHE).$this->type.'/';
 		$this->str_hash_filename = value2HashExchange($this->str_hash_options.'_'.$this->str_hash_url);
 		$this->str_path_destination = $str_path_archive.$this->str_hash_filename;
@@ -59,100 +65,121 @@ class FileCache {
 		
 		$this->do_check = $do_check;
 		
-		if ($this->do_check && $this->do_create_archive && !isPath($this->str_path_destination)) {
-			
-			$res = DB::query("INSERT INTO ".DB::getTable('SITE_CACHE_FILES')."
-				(filename)
-					VALUES
-				('".DBFunctions::strEscape($this->str_hash_filename)."')
-				".DBFunctions::onConflict('filename', ['filename'])."
-			");
+		if (!$this->do_check || !$this->do_signature) {
+			return;
 		}
+		
+		if ($this->do_create_archive && isPath($this->str_path_destination)) {
+			return;
+		}
+			
+		$res = DB::query("INSERT INTO ".DB::getTable('SITE_CACHE_FILES')."
+			(filename)
+				VALUES
+			('".DBFunctions::strEscape($this->str_hash_filename)."')
+			".DBFunctions::onConflict('filename', ['filename'])."
+		");
 	}
 		
 	public function cache() {
 		
-		if (!$this->do_create_archive || ($this->do_create_archive && !isPath($this->str_path_destination))) {
+		// Check validity
+		
+		if ($this->type == static::TYPE_IMAGE) {
 			
-			$this->is_new = true;
+		} else if ($this->type == static::TYPE_JSON) {
 			
-			if ($this->do_create_archive && $this->do_check) {
-				
-				$res = DB::query("SELECT *
-					FROM ".DB::getTable('SITE_CACHE_FILES')."
-					WHERE filename = '".DBFunctions::strEscape($this->str_hash_filename)."'
-				");
-				
-				if (!$res->getRowCount()) {
-					$this->abort();
-				}
+			if (!$this->do_signature) { // Require signature
+				error(getLabel('msg_not_allowed'));
+			}			
+		} else {
+			error(getLabel('msg_not_available'));
+		}
+		
+		// Cache
+		
+		if ($this->do_create_archive && isPath($this->str_path_destination)) {
+			return;
+		}
+		
+		$this->is_new = true;
+		
+		if ($this->do_signature && $this->do_check) {
+			
+			$res = DB::query("SELECT *
+				FROM ".DB::getTable('SITE_CACHE_FILES')."
+				WHERE filename = '".DBFunctions::strEscape($this->str_hash_filename)."'
+			");
+			
+			if (!$res->getRowCount()) {
+				$this->abort();
 			}
+		}
+		
+		if ($this->is_external) {
 			
-			if ($this->is_external) {
-				
-				$arr_settings = [];
-				
-				if ($this->do_create_archive) {
-					$arr_settings['redirect'] = 4; // Allow for more redirects when caching
-				}
-
-				$this->external_file = new FileGet($this->str_path_url, $arr_settings);
-				$this->external_file->load();
-				
-				$this->str_path_source = $this->external_file->getPath();
-			} else {
-
-				$str_path_use = $this->str_path_url;
-				$this->str_path_source = ($this->target == DIR_HOME ? DIR_ROOT_STORAGE.DIR_HOME : DIR_SITE_STORAGE).$str_path_use;
-				
-				if (!isPath($this->str_path_source)) {
-					
-					if ($this->target == DIR_HOME) {
-						$this->str_path_source = (isPath(DIR_ROOT_SITE.$str_path_use) ? DIR_ROOT_SITE : DIR_ROOT_CORE).$str_path_use;
-					} else {
-						$this->str_path_source = (isPath(DIR_SITE.$str_path_use) ? DIR_SITE : DIR_CORE).$str_path_use;
-					}
-				}
+			$arr_settings = [];
+			
+			if ($this->do_create_archive) {
+				$arr_settings['redirect'] = 4; // Allow for more redirects when caching
 			}
+
+			$this->external_file = new FileGet($this->str_path_url, $arr_settings);
+			$this->external_file->load();
+			
+			$this->str_path_source = $this->external_file->getPath();
+		} else {
+
+			$str_path_use = $this->str_path_url;
+			$this->str_path_source = ($this->target == DIR_HOME ? DIR_ROOT_STORAGE.DIR_HOME : DIR_SITE_STORAGE).$str_path_use;
 			
 			if (!isPath($this->str_path_source)) {
 				
-				if (!empty($this->arr_options['error_source'])) { // Local path
-
-					$str_path_use = ltrim(FileStore::cleanPath($this->arr_options['error_source']), '/');
-										
-					if ($this->target == DIR_HOME) {
-						$this->str_path_source = (isPath(DIR_ROOT_SITE.$str_path_use) ? DIR_ROOT_SITE : DIR_ROOT_CORE).$str_path_use;
-					} else {
-						$this->str_path_source = (isPath(DIR_SITE.$str_path_use) ? DIR_SITE : DIR_CORE).$str_path_use;
-					}
-					
-					if (!isPath($this->str_path_source)) {
-						$this->abort();
-					}
-					
-					$this->is_external = false; // Do not remove the new path later on
+				if ($this->target == DIR_HOME) {
+					$this->str_path_source = (isPath(DIR_ROOT_SITE.$str_path_use) ? DIR_ROOT_SITE : DIR_ROOT_CORE).$str_path_use;
 				} else {
-					
-					$this->abort();
+					$this->str_path_source = (isPath(DIR_SITE.$str_path_use) ? DIR_SITE : DIR_CORE).$str_path_use;
 				}
 			}
+		}
+		
+		if (!isPath($this->str_path_source)) {
+			
+			if (!empty($this->arr_options['error_source'])) { // Local path
 
-			if ($this->type == 'img') {
-				$this->cacheImage();
-			} else if ($this->type == 'json') {
-				$this->cacheJSON();
+				$str_path_use = ltrim(FileStore::cleanPath($this->arr_options['error_source']), '/');
+									
+				if ($this->target == DIR_HOME) {
+					$this->str_path_source = (isPath(DIR_ROOT_SITE.$str_path_use) ? DIR_ROOT_SITE : DIR_ROOT_CORE).$str_path_use;
+				} else {
+					$this->str_path_source = (isPath(DIR_SITE.$str_path_use) ? DIR_SITE : DIR_CORE).$str_path_use;
+				}
+				
+				if (!isPath($this->str_path_source)) {
+					$this->abort();
+				}
+				
+				$this->is_external = false; // Do not remove the new path later on
 			} else {
+				
 				$this->abort();
 			}
-			
-			if ($this->is_external) {
-				$this->external_file->abort();
-			}
-			
-			if ($this->do_create_archive) {
-				$this->write();
-			}
+		}
+
+		if ($this->type == static::TYPE_IMAGE) {
+			$this->cacheImage();
+		} else if ($this->type == static::TYPE_JSON) {
+			$this->cacheJSON();
+		} else {
+			$this->abort();
+		}
+		
+		if ($this->is_external) {
+			$this->external_file->abort();
+		}
+		
+		if ($this->do_create_archive) {
+			$this->write();
 		}
 	}
 	
@@ -164,7 +191,7 @@ class FileCache {
 		if (SiteStartEnvironment::getRequestState() == SiteStartEnvironment::REQUEST_INDEX) {
 			pages::noPage();
 		} else {
-			error(getLabel('msg_not_found'), TROUBLE_ERROR, LOG_CLIENT);
+			error(getLabel('msg_not_found'));
 		}
 	}
 	
@@ -173,19 +200,17 @@ class FileCache {
 		$arr_settings = Settings::get('cache_image');
 		$str_file_type = ($arr_settings['type'] ?? 'png');
 		$mode_quality = ($arr_settings['quality'] ?? ImageResize::IMAGE_QUALITY_NORMAL);
-
-		ob_start();
 		
 		$resize = new ImageResize();
 		$resize->setOutput($mode_quality);
-		$resize = $resize->resize($this->str_path_source, $str_file_type, $this->arr_options[0], $this->arr_options[1]);
+		$this->data = $resize->resize($this->str_path_source, $str_file_type, $this->arr_options[0], $this->arr_options[1]);
 		
-		if (!$resize) {
-			echo file_get_contents($this->str_path_source);
+		if ($this->data === null) { // Image is valid, but smaller than target
+			$this->data = read($this->str_path_source, false);
+		} else if (!$this->data) { // No valid image
+			$this->abort();
 		}
-		
-		$this->data = ob_get_clean();
-		
+
 		if (!empty($this->arr_options[2])) {
 			
 			$temp_path = getPathTemporary();
@@ -248,7 +273,7 @@ class FileCache {
 				exec(escapeshellcmd($cmd));
 			}
 			
-			$this->data = file_get_contents($temp_path);
+			$this->data = read($temp_path, false);
 			
 			unlink($temp_path);
 		}
@@ -256,7 +281,7 @@ class FileCache {
 	
 	private function cacheJSON() {
 	
-		$this->data = file_get_contents($this->str_path_source);
+		$this->data = read($this->str_path_source, false);
 	}
 		
 	private function write() {
@@ -267,6 +292,7 @@ class FileCache {
 	public function read() {
 		
 		$ie_tag = 0;
+		
 		if ($this->do_create_archive && !$this->is_new) {
 			
 			$ie_tag = filemtime($this->str_path_destination);
@@ -287,7 +313,7 @@ class FileCache {
 		if ($this->is_new) {
 			echo $this->data;
 		} else {
-			readfile($this->str_path_destination);
+			read($this->str_path_destination, true);
 		}
 	}
 	
@@ -315,7 +341,7 @@ class FileCache {
 		if ($this->is_new) {
 			return $this->data;
 		} else {
-			return file_get_contents($this->str_path_destination);
+			return read($this->str_path_destination, false);
 		}
 	}
 }

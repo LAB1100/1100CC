@@ -137,6 +137,8 @@ class CMSLogin {
 		
 		if ($passhash !== false) {
 			
+			SiteStartEnvironment::rotateSession();
+			
 			$_SESSION['CUR_USER'] = $arr_user;
 			$_SESSION['USER_ID'] = (int)$_SESSION['CUR_USER']['id'];
 			$_SESSION['CORE'] = $arr_user['core'];

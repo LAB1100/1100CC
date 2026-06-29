@@ -173,6 +173,10 @@ class intf_cms_language extends cms_language {
 
 		$return = "SCRIPTER.static('#mod-intf_cms_language', function(elm_scripter) {
 		
+			FEEDBACK.addValidatorMethod('required_or_copy', function(value, elm) {
+				return (value || $(elm).closest('form').find('[name=\"copy\"]').val());
+			});
+		
 			elm_scripter.on('change', '[id=f\\\:intf_cms_language\\\:host_language-0] [name^=host_name]', function() {
 				COMMANDS.formCommand(this);		
 			}).on('change', '.cms_language input[name=is_default_language]', function() {
@@ -268,12 +272,8 @@ class intf_cms_language extends cms_language {
 			</form>';
 			
 			$this->validate = [
-				'lang_code' => ['required' => 'function() {
-					return (!$(\'[name="copy"]\').val());
-				}'],
-				'label' => ['required' => 'function() {
-					return (!$(\'[name="copy"]\').val());
-				}']
+				'lang_code' => 'required_or_copy',
+				'label' => 'required_or_copy'
 			];
 		}
 				

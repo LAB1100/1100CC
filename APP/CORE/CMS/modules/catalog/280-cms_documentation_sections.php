@@ -45,11 +45,30 @@ class cms_documentation_sections extends base_module {
 					
 					$arr_documentation_sections = static::getDocumentationSections($arr_documentation['id'], false, true);
 					
+					$str_name = Labels::parseTextVariables($arr_documentation['name']);
+					$str_description = 'All documentation sections for \''.$str_name.'\'';
+					if ($arr_documentation['description']) {
+						$str_description = parseBody($arr_documentation['description'], ['function' => 'FormatHTML::getTextContent']);
+					}
+					
 					foreach ($arr_documentation_sections as $arr_documentation_section) {
-							
+						
 						$str_location = $str_location_base.$arr_documentation_section['id'].'/'.$arr_documentation_section['name'];
 						
-						yield $str_location;
+						$str_title = Labels::parseTextVariables($arr_documentation_section['title']);
+						$str_html = parseBody($arr_documentation_section['body'], ['sanitise_xpaths' => ['//span[@class=\'icon\']']]);
+						
+						$str_html = '<h1>'.strEscapeHTML($str_title).'</h1>'.EOL_1100CC
+							.$str_html;
+						
+						yield [
+							'location' => $str_location,
+							'text' => $str_html,
+							'group' => [
+								'name' => $str_name,
+								'description' => $str_description
+							]
+						];
 					}
 				}
 			}

@@ -34,11 +34,12 @@ class ImageResize {
 		$this->str_path_source = $str_path_source;
 		
 		$arr_info = getimagesize($this->str_path_source);
+		
 		if (!$arr_info) {
 			return false;
 		}
 		
-		list ($this->num_source_width, $this->num_source_height, $this->source_type, $tmp1, $tmp2, $this->source_mime_type) = array_values($arr_info);
+		list($this->num_source_width, $this->num_source_height, $this->source_type, $tmp1, $tmp2, $this->source_mime_type) = array_values($arr_info);
 		
 		if (!self::isSupportedImageFormat($this->source_type)) {
 			return false;
@@ -67,15 +68,13 @@ class ImageResize {
 		
 		$this->str_type = ($str_type == 'jpg' ? 'jpeg' : $str_type);
 		$this->str_path_destination = $str_path_destination;
-					
-		$this->source_img = imagecreatefromstring(file_get_contents($this->str_path_source));
-		
+
 		// Resize
 		$this->num_width = ($num_width ?: $this->num_source_width);
 		$this->num_height = ($num_height ?: $this->num_source_height);
 		
 		if ($this->num_source_width <= $this->num_width && $this->num_source_height <= $this->num_height) { // Abort if source's dimensions are bigger
-			return false;
+			return null; // Return null when there is no reason to create a new image
 		}
 		
 		if ($do_crop) {
@@ -91,7 +90,8 @@ class ImageResize {
 			$this->num_height = (int)($this->num_source_height * $ratio);
 			$num_x = 0;
 		}
-
+		
+		$this->source_img = imagecreatefromstring(file_get_contents($this->str_path_source));
 		$this->img = imagecreatetruecolor($this->num_width, $this->num_height);
 
 		// Preserve transparency
@@ -103,6 +103,10 @@ class ImageResize {
 		}
 
 		imagecopyresampled($this->img, $this->source_img, 0, 0, $num_x, 0, $this->num_width, $this->num_height, $this->num_source_width, $this->num_source_height);
+		
+		if ($this->str_path_destination === null) { // Outputs to memory
+			ob_start();
+		}
 		
 		switch ($this->str_type) {
 			case 'png':
@@ -124,6 +128,10 @@ class ImageResize {
 		
 		imagedestroy($this->img);
 		
+		if ($this->str_path_destination === null) {
+			return ob_get_clean();
+		}
+
 		return true;
 	}
 	

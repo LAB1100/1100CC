@@ -25,15 +25,15 @@ class cms_custom_content extends base_module {
 			]
 		];
 	}
-		
+
 	public function contents() {
 		
 		$return = '<div class="section"><h1 id="x:cms_custom_content:new-0"><span>'.self::$label.'</span><input type="button" class="data add popup add" value="add" /></h1>
 		<div class="custom_content">
 		
 			<table class="display" id="d:cms_custom_content:data-0">
-				<thead> 
-					<tr>			
+				<thead>
+					<tr>
 						<th class="max" data-sort="asc-0"><span>'.getLabel('lbl_name').'</span></th>
 						<th class="limit"><span>'.getLabel('lbl_path').'</span></th>
 						<th class="limit"><span>'.getLabel('lbl_page').' - '.getLabel('lbl_internal_tags').'</span></th>

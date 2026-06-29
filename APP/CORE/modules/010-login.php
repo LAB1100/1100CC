@@ -101,8 +101,8 @@ class login extends base_module {
 			<form id="f:login:recover-0" autocomplete="on">
 				<fieldset><ul>
 					<li><label>'.getLabel('lbl_username').'</label><input name="recover_user" type="text" /></li>
-					<li><label></label><p>'.getLabel('msg_login_recover_link_return').'</p></li>
 					<li><label></label><input type="submit" value="'.getLabel('lbl_send').'" /></li>
+					<li><label></label><div><p>'.getLabel('msg_login_recover_link_return').'</p></div></li>
 				</ul></fieldset>
 			</form>';
 			
@@ -132,7 +132,9 @@ class login extends base_module {
 			}
 			
 			Labels::setVariable('url_recover_password', SiteStartEnvironment::getModuleURL($this->mod_id).'recover');
-				
+			$str_html_recover = '<p>'.getLabel('msg_login_recover_link').'</p>';
+			Settings::get('hook_login_recover', null, [&$str_html_recover]);
+			
 			$str_html .= '<h1>'.getLabel('lbl_login').'</h1>
 			
 			'.($str_message ? '<section class="info attention">'.$str_message.'</section>' : '').'
@@ -141,8 +143,8 @@ class login extends base_module {
 				<fieldset><ul>		
 					<li><label>'.getLabel('lbl_username').'</label><input name="login_user" type="text" class="'.$str_input_error.'" /></li>
 					<li><label>'.getLabel('lbl_password').'</label><input name="login_password" type="password" class="'.$str_input_error.'" /></li>
-					<li><label></label><p>'.getLabel('msg_login_recover_link').'</p></li>
 					<li><label></label><input type="submit" value="'.getLabel('lbl_login').'" /></li>
+					<li><label></label><div>'.$str_html_recover.'</div></li>
 				</ul></fieldset>
 			</form>';
 			
@@ -154,7 +156,13 @@ class login extends base_module {
 	
 	public static function css() {
 	
-		$str_html = '';
+		$str_html = '
+			.login > form > fieldset > ul > li:last-child > div { padding-top: 5px; }
+			.login > form > fieldset > ul > li p a:not(:hover) { text-decoration: underline; }
+			.login > form > fieldset > ul > li p { margin-top: 4px; margin-bottom: 4px; }
+			.login > form > fieldset > ul > li p:first-child { margin-top: 0px; }
+			.login > form > fieldset > ul > li p:last-child { margin-bottom: 0px; }
+		';
 		
 		return $str_html;
 	}
@@ -166,7 +174,7 @@ class login extends base_module {
 		return $str_html;
 	}
 
-	public function commands($method, $id, $value = "") {
+	public function commands($method, $id, $value = '') {
 		
 		// INTERACT
 		

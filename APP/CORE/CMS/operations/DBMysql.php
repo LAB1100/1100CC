@@ -563,23 +563,25 @@ class DBFunctions extends \DBBase\DBFunctions {
 		return $sql;
 	}
 	
-	public static function onConflict($key, $arr_values, $sql_other = false) {
+	public static function onConflict($key, $arr_values, $sql_other = false, $do_values_alias = false) {
+		
+		$func_VALUE = ($do_values_alias ? fn($sql_field) => 'VALUES_1100CC.'.$sql_field : fn($sql_field) => 'VALUES('.$sql_field.')');
 		
 		$sql = 'ON DUPLICATE KEY UPDATE';
+		$sql_prefix = ($do_values_alias ? ' AS VALUES_1100CC ' : '');
 		$sql_affix = '';
 		
 		if (!$arr_values && !$sql_other) {
 			
 			$arr_key = explode(',', $key);
 			
-			$sql_affix = ' '.$arr_key[0].' = VALUES('.$arr_key[0].')'; // Select the first field of the key constraint and dummy-update that one
+			$sql_affix = ' '.$arr_key[0].' = '.$func_VALUE($arr_key[0]); // Select the first field of the key constraint and dummy-update that one
 		} else {
 		
 			if ($arr_values) {
 				
 				foreach ($arr_values as &$value) {
-					
-					$value = $value.' = VALUES('.$value.')';
+					$value = $value.' = '.$func_VALUE($value);
 				}
 				
 				$sql_affix .= ' '.implode(',', $arr_values);
@@ -587,15 +589,13 @@ class DBFunctions extends \DBBase\DBFunctions {
 			
 			if ($sql_other) {
 				
-				$sql_other = preg_replace_callback('/\[(.*?)\]/', function ($arr_matches) { // [fieldname]
-					return 'VALUES('.$arr_matches[1].')'; 
-				}, $sql_other);
+				$sql_other = preg_replace_callback('/\[(.*?)\]/', fn($arr_matches) => $func_VALUE($arr_matches[1]), $sql_other); // [fieldname]
 				
 				$sql_affix .= ($sql_affix ? ',' : '').' '.$sql_other;
 			}
 		}
 		
-		return $sql.$sql_affix;
+		return $sql_prefix.$sql.$sql_affix;
 	}
 	
 	public static function interval($amount, $unit, $field = false) {

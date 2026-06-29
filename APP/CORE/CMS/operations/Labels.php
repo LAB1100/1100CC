@@ -167,7 +167,8 @@ class Labels {
 			'msg_request_invalid_module_method' => getLabel('msg_request_invalid_module_method'),
 			'msg_request_invalid_path' => getLabel('msg_request_invalid_path'),
 			'msg_request_invalid_relay' => getLabel('msg_request_invalid_relay'),
-			'msg_request_invalid_authentication' => getLabel('msg_request_invalid_authentication')
+			'msg_request_invalid_authentication' => getLabel('msg_request_invalid_authentication'),
+			'msg_request_invalid_token' => getLabel('msg_request_invalid_token')
 		];
 		
 		self::$arr_system_labels = Labels::printLabels(self::$arr_system_labels);
@@ -314,7 +315,6 @@ class Labels {
 		}
 						
 		if (strpos($str, '</p>') !== false) { // Replace possible <p>[[XX]]</p>
-			
 			$str = preg_replace('/<p>\s*(\[\[[A-Z]+\]\])\s*<\/p>/', '$1', $str);
 		}
 				
@@ -329,10 +329,8 @@ class Labels {
 			$num_pos_end = strpos($str, '[[', $num_pos_start);
 			
 			if ($num_pos_end) {
-				
 				$str = substr($str, $num_pos_start, $num_pos_end - $num_pos_start);
 			} else {
-				
 				$str = substr($str, $num_pos_start);
 			}
 		} else { // Language is not present, remove all, keep default
@@ -359,17 +357,25 @@ class Labels {
 			
 			$num_pos_end = strpos($str, ']]', $num_pos);
 			
-			if (!$num_pos_end) {
+			if ($num_pos_end === false) {
 				return false;
 			}
 			
-			$str_check = substr($str, $num_pos+2 , $num_pos_end - ($num_pos+2));
+			$num_length = $num_pos_end - ($num_pos+2);
 			
-			if ($str_check === strtoupper($str_check)) { // System tags are uppercase
-				break;
-			} else {
+			if ($num_length > 3) { // No match: system tags are maximum 3 characters
+				
 				$num_pos += 2;
+				continue;
 			}
+			
+			$str_check = substr($str, $num_pos+2, $num_length);
+			
+			if ($str_check === strtoupper($str_check)) { // Matched: system tags are uppercase
+				break;
+			}
+			
+			$num_pos += 2;
 		}
 		
 		return $num_pos;

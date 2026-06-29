@@ -16,6 +16,8 @@ class ParsePHPString {
 	protected static $arr_classes_allowed = [
 		'Labels', 'SiteStartEnvironment', 'SiteEndEnvironment', 'cms_general'
 	];
+	protected static $arr_keywords_allowed = ['true', 'false', 'null'];
+	protected static $arr_punctuation_allowed = ['(', ')', ',', '.', ';', '[', ']'];
 	protected $variables;
 	protected $safe;
 	
@@ -65,41 +67,56 @@ class ParsePHPString {
 	}
 	
 	protected function checkIfSafe($string) {
-		
+
 		$tokens = token_get_all('<?php '.$string.' ?>');
-		$vcall = ""; // Prevent $func = "unlink"; $func();
-		
+
+		$prev = null; // Previous token (whitespace/comments skipped)
+
 		foreach ($tokens as $token) {
+
 			if (is_array($token)) {
+
 				switch ($token[0]) {
-					case(T_VARIABLE):
-						$vcall .= 'v';
-						break;
-					case(T_STRING): 
-						$vcall .= 's';
-						if (!$in_allowed_class && array_search($token[1], self::$arr_classes_allowed) !== false) {
-							$in_allowed_class = true;
-							break;
+					case T_OPEN_TAG: case T_OPEN_TAG_WITH_ECHO: case T_CLOSE_TAG: case T_ECHO:
+					case T_LNUMBER: case T_DNUMBER: case T_CONSTANT_ENCAPSED_STRING: case T_VARIABLE:
+						break; // Literals/vars: No harm here, a variable can never be *called* (see the '(' rule below)
+					case T_WHITESPACE: case T_COMMENT: case T_DOC_COMMENT:
+						continue 2; // Ignore, do not advance $prev
+					case T_STRING:
+						if (is_array($prev) && $prev[0] === T_DOUBLE_COLON) {
+							break; // Method name on an already-validated class
 						}
-					case(T_REQUIRE_ONCE): case(T_REQUIRE): case(T_NEW):
-					case(T_CLONE): case(T_EXIT): case(T_GLOBAL): case(T_INCLUDE_ONCE):
-					case(T_INCLUDE): case(T_EVAL): case(T_FUNCTION):
-						if (!$in_allowed_class && array_search($token[1], self::$arr_calls_allowed) === false) {
+						if (array_search($token[1], self::$arr_calls_allowed) === false
+							&& array_search($token[1], self::$arr_classes_allowed) === false
+							&& array_search(strtolower($token[1]), self::$arr_keywords_allowed) === false) {
 							error('Invalid or not allowed code found');
 						}
-						$in_allowed_class = false;
-					case T_DOUBLE_COLON:
 						break;
-					case T_OBJECT_OPERATOR:
+					case T_DOUBLE_COLON:
+						if (!(is_array($prev) && $prev[0] === T_STRING && array_search($prev[1], self::$arr_classes_allowed) !== false)) {
+							error('Invalid or not allowed code found');
+						}
 						break;
 					default:
-						$in_allowed_class = false;
+						error('Invalid or not allowed code found'); // Reject every unlisted token type (backtick, new, eval, heredoc, ->, ...)
 				}
+
+				$prev = $token;
 			} else {
-				$vcall .= $token;
-			}
-			if (stristr($vcall, 'v(')) {
-				error('Invalid or not allowed code found');
+
+				if ($token === '(') {
+					
+					// A call may ONLY directly follow an allow-listed name. Blocks "str"(), $v(), )(), (expr)(): every indirect dispatch.
+					
+					if (!(is_array($prev) && $prev[0] === T_STRING)) {
+						error('Invalid or not allowed code found');
+					}
+				} else if (array_search($token, self::$arr_punctuation_allowed) === false) {
+					
+					error('Invalid or not allowed code found'); // Reject backtick, $, &, |, operators, etc.
+				}
+
+				$prev = $token;
 			}
 		}
 	}

@@ -413,7 +413,12 @@ class Mediator {
 		
 		$str_signature = arr2String($arr_signature, ';');
 		
-		$process = new Process("php -q ".DIR_ROOT_CORE.DIR_CMS."index.php '".$str_signature."' '".$str_module."' '".$str_method."'".($arr_options ? ' '.escapeshellarg(value2JSON($arr_options)) : ''));
+		$arr_command = ['php', '-q', DIR_ROOT_CORE.DIR_CMS.'index.php', $str_signature, $str_module, $str_method];
+		if ($arr_options) {
+			$arr_command[] = value2JSON($arr_options);
+		}
+		
+		$process = new Process($arr_command);
 		$process_id = $process->getPID();
 		
 		self::$arr_processes[$str_module][$str_method][$process_id] = $process_id;
@@ -453,7 +458,6 @@ class Mediator {
 		if (SiteStartEnvironment::isProcess()) {
 			
 			if (function_exists('pcntl_signal_dispatch')) {
-				
 				pcntl_signal_dispatch();
 			}
 			

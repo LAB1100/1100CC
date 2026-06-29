@@ -440,7 +440,7 @@ class DBFunctions extends \DBBase\DBFunctions {
 		return parent::convertTo($value, $to, $from, $format);
 	}
 		
-	public static function onConflict($key, $arr_values, $sql_other = false) {
+	public static function onConflict($key, $arr_values, $sql_other = false, $do_values_alias = false) {
 		
 		if (!$arr_values && !$sql_other) {
 			return 'ON CONFLICT ('.$key.') DO NOTHING';
@@ -452,7 +452,6 @@ class DBFunctions extends \DBBase\DBFunctions {
 		if ($arr_values) {
 			
 			foreach ($arr_values as &$value) {
-			
 				$value = $value.' = EXCLUDED.'.$value;
 			}
 			
@@ -461,10 +460,8 @@ class DBFunctions extends \DBBase\DBFunctions {
 		
 		if ($sql_other) {
 			
-			$sql_other = preg_replace_callback('/\[(.*?)\]/', function ($arr_matches) { // [fieldname]
-				return 'EXCLUDED.'.$arr_matches[1]; 
-			}, $sql_other);
-			
+			$sql_other = preg_replace_callback('/\[(.*?)\]/', fn($arr_matches) => 'EXCLUDED.'.$arr_matches[1], $sql_other); // [fieldname]
+				
 			$sql_affix .= ($sql_affix ? ',' : '').' '.$sql_other;
 		}		
 		

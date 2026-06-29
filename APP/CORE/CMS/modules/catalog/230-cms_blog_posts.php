@@ -49,11 +49,27 @@ class cms_blog_posts extends base_module {
 					
 					$arr_blog_posts = static::getBlogPosts($arr_blog['id']);
 					
+					$str_name = Labels::parseTextVariables($arr_blog['name']);
+					$str_description = 'All articles for \''.$str_name.'\'';
+					
 					foreach ($arr_blog_posts as $arr_blog_post) {
 							
 						$str_location = $str_location_base.$arr_blog_post['id'].'/'.str2URL($arr_blog_post['title']);
 						
-						yield $str_location;
+						$str_title = Labels::parseTextVariables($arr_blog_post['title']);
+						$str_html = parseBody($arr_blog_post['body'], ['sanitise_xpaths' => ['//span[@class=\'icon\']']]);
+						
+						$str_html = '<h1>'.strEscapeHTML($str_title).'</h1>'.EOL_1100CC
+							.$str_html;
+						
+						yield [
+							'location' => $str_location,
+							'text' => $str_html,
+							'group' => [
+								'name' => $str_name,
+								'description' => $str_description
+							]
+						];
 					}
 				}
 			}

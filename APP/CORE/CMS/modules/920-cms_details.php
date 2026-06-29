@@ -404,7 +404,7 @@ class cms_details extends base_module {
 								];
 							}
 							
-							$str_theme = value2JSON($arr_theme, JSON_PRETTY_PRINT);
+							$str_theme = value2JSON($arr_theme, JSON_DEFAULT_ENCODE | JSON_PRETTY_PRINT);
 							
 							$return .= '<textarea name="theme">'.strEscapeHTML($str_theme).'</textarea>
 						</div>
@@ -658,7 +658,7 @@ class cms_details extends base_module {
 			}
 		
 			$str_theme = json_decode($_POST['theme'], true);
-			$str_theme = value2JSON($str_theme, JSON_PRETTY_PRINT);
+			$str_theme = value2JSON($str_theme, JSON_DEFAULT_ENCODE | JSON_PRETTY_PRINT);
 			
 			$handle = fopen(DIR_ROOT.DIR_HOME.'css/theme.json', 'w');
 			fwrite($handle, $str_theme);
@@ -865,9 +865,6 @@ class cms_details extends base_module {
 		
 		$str_host_name = ($arr_options['host_name'] ? rawurldecode($arr_options['host_name']) : false);
 				
-		Response::holdFormat(true);
-		Response::setFormat(Response::RENDER_TEXT);
-		
 		$sitemap = new GenerateSitemap($str_path_sitemap_new);
 		$sitemap->setHostName($str_host_name);
 		
@@ -886,42 +883,44 @@ class cms_details extends base_module {
 			$sitemap->addEntries($iterator, $arr_settings['name']);
 		}
 		
+		$sitemap->generateIndex();
+		
 		Response::holdFormat();
 		
 		// File management
 		
-		FileStore::makeDirectoryTree(DIR_ROOT_STORAGE.DIR_HOME.'sitemap/');
+		FileStore::makeDirectoryTree($str_path_sitemap);
 		
 		// Remove old files
 		
 		$iterator_files = new DirectoryIterator($str_path_sitemap);
 		
 		foreach ($iterator_files as $file) {
-				
-			if (!$file->isFile()) {
-				continue;
-			}
 			
-			FileStore::deleteFile($str_path_sitemap.$file->getFilename());
+			if ($file->isDir() && !$file->isDot()) {
+				FileStore::deleteDirectoryTree($file->getPathname());
+			} else if ($file->isFile()) {
+				FileStore::deleteFile($file->getPathname());
+			}
 		}
 		
 		// Move new files
-		
+
 		$arr_sitemap_files = $sitemap->get();
-		$str_index = '';
+
+		FileStore::makeDirectoryTree($str_path_sitemap.GenerateSitemap::TARGET_ROBOTS.'/');
+		FileStore::makeDirectoryTree($str_path_sitemap.GenerateSitemap::TARGET_LLMS.'/');
 		
-		foreach ($arr_sitemap_files as $str_identifier => $arr_files) {
-			foreach ($arr_files as $str_filename) {
-							
-				FileStore::renameFile($str_path_sitemap_new.$str_filename, $str_path_sitemap.$str_filename);
-				
-				$str_index .= 'Sitemap: '.SERVER_SCHEME.($str_host_name ?: SERVER_NAME_1100CC).'/sitemap/'.$str_filename.EOL_1100CC;
+		foreach ($arr_sitemap_files as $mode_target => $arr_target_files) {
+			foreach ($arr_target_files as $str_identifier => $arr_identifier_files) {
+
+				foreach ($arr_identifier_files as $str_filename) {
+					FileStore::renameFile($str_path_sitemap_new.$mode_target.'/'.$str_filename, $str_path_sitemap.$mode_target.'/'.$str_filename);
+				}
 			}
 		}
 		
 		FileStore::deleteDirectoryTree(rtrim($str_path_sitemap_new, '/'));
-		
-		FileStore::storeFile($str_path_sitemap.'index.robots.txt', $str_index);
 	}
 	
 	public static function clearStaticServerFiles($arr_options) {

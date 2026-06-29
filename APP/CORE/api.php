@@ -17,8 +17,9 @@
 	$module = new $module;
 	
 	$arr_request_vars = SiteStartEnvironment::getRequestVariables();
+	$str_end = end($arr_request_vars);
 	
-	if (strEndsWith(end($arr_request_vars), '.openapi')) {
+	if (strEndsWith($str_end, '.openapi')) {
 		
 		$data = $module->getEndpointDescriptionOpenAPI();
 		
@@ -29,6 +30,11 @@
 		
 		echo $data;
 		
+		exit;
+	} else if (strEndsWith($str_end, '.mcp')) {
+		
+		$module->translateToMCP();
+
 		exit;
 	}
 	

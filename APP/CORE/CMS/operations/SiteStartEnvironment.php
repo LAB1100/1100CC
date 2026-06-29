@@ -53,10 +53,11 @@ class SiteStartEnvironment {
 	
 	protected static $do_https = null;
 	protected static $do_secure = false;
-	protected static $session = false;
+	protected static $session_identifier = null;
+	protected static $session_token = null;
 	protected static $num_session_open = 0;
 		
-	public static function setPageVariables($arr_variables = false, $do_overwrite = true) {
+	public static function setPageVariables($arr_variables = null, $do_overwrite = true) {
 		
 		if ($do_overwrite) {
 			self::$arr_request_variables = [];
@@ -64,35 +65,61 @@ class SiteStartEnvironment {
 		
 		if ($arr_variables) {
 	
-			$cur_mod = 0;
-			$cur_var_name = false;
-
-			foreach ($arr_variables as $var) {
+			$mod_id = 0; // Switchable
+			$str_variable_name = null; // Switchable
+			
+			$func_clean_value = function($str) {
+				return str_replace(['<', '>', '\'', '"', ' ', "\n", "\r"], '', $str);
+			};
+			
+			$func_parse_variable = function($str_variable) use (&$mod_id, &$str_variable_name, $func_clean_value) {
 				
-				$var = str_replace(['<', '>', '\'', '"', ' ', "\n", "\r"], '', $var); // Cleanup
-				preg_match('%^(\d+)\.m$%', $var, $match);
+				$str_variable = $func_clean_value($str_variable); // Cleanup
+				preg_match('%^(\d+)\.m$%', $str_variable, $arr_match);
 				
-				if ($match[1]) {
-					$cur_mod = $match[1];
-					$cur_var_name = false;
+				if ($arr_match[1]) {
+					
+					$mod_id = (int)$arr_match[1];
+					$str_variable_name = null;
 				} else {
-					if (substr($var, -2) == '.v') { // check for '.v'
-						$cur_var_name = substr($var, 0, -2);
+					
+					if (substr($str_variable, -2) == '.v') { // Check for '.v'
+						
+						$str_variable_name = substr($str_variable, 0, -2);
 					} else {
-						if ($cur_var_name) {
-							self::$arr_request_variables[$cur_mod][$cur_var_name][] = $var;
+						
+						if ($str_variable_name) {
+							self::$arr_request_variables[$mod_id][$str_variable_name][] = $str_variable;
 						} else {
-							self::$arr_request_variables[$cur_mod][] = $var;
+							self::$arr_request_variables[$mod_id][] = $str_variable;
 						}
 					}
 				}
+			};
+
+			foreach ($arr_variables as $key => $value) {
+				
+				if (is_array($value)) { // Could already contain parsed values; having array-ed variables
+					
+					$str_variable_name = $func_clean_value($key);
+					
+					foreach ($value as $str_variable) {
+						$func_parse_variable($str_variable);
+					}
+					
+					$str_variable_name = null;
+					
+					continue;
+				}
+				
+				$func_parse_variable($value);
 			}
 		}
 		
 		SiteEndEnvironment::setRequestVariables(self::$arr_request_variables);
 	}
 	
-	public static function setRequestVariables($arr_variables = false) {
+	public static function setRequestVariables($arr_variables = null) {
 		
 		if (IS_CMS) {
 			
@@ -102,7 +129,7 @@ class SiteStartEnvironment {
 			return;
 		}
 		
-		if ($arr_variables === false) {
+		if ($arr_variables === null) {
 			unset(self::$arr_request_variables[0]);
 		} else {
 			self::$arr_request_variables[0] = $arr_variables;
@@ -110,7 +137,7 @@ class SiteStartEnvironment {
 		SiteEndEnvironment::setRequestVariables($arr_variables, 0);
 	}
 	
-	public static function getRequestVariables($num_index = false) {
+	public static function getRequestVariables($num_index = null) {
 		
 		if (IS_CMS) {
 			$arr = self::$arr_request_variables;
@@ -118,7 +145,7 @@ class SiteStartEnvironment {
 			$arr = self::getModuleVariables(0);
 		}
 		
-		return ($num_index !== false ? ($arr[$num_index] ?? null) : $arr);
+		return ($num_index !== null ? ($arr[$num_index] ?? null) : $arr);
 	}
 	
 	public static function getModuleVariables($mod_id) {
@@ -131,7 +158,7 @@ class SiteStartEnvironment {
 		self::$arr_modifier_variables = $arr;
 	}
 	
-	public static function getModifierVariables($str_name = false) {
+	public static function getModifierVariables($str_name = null) {
 		
 		if ($str_name) {
 			return (self::$arr_modifier_variables[$str_name] ?? null);
@@ -165,7 +192,7 @@ class SiteStartEnvironment {
 		self::$arr_modules = $arr_modules;
 	}
 	
-	public static function getModules($str_module = false, $mode_target = false) {
+	public static function getModules($str_module = null, $mode_target = false) {
 		
 		if (!$mode_target) {
 			$mode_target = (IS_CMS ? DIR_CMS : DIR_HOME);
@@ -190,7 +217,7 @@ class SiteStartEnvironment {
 		self::$arr_directory_landing = $arr_directory;
 	}
 	
-	public static function getDirectory($str_property = false, $mode_target = self::DIRECTORY_LANDING) {
+	public static function getDirectory($str_property = null, $mode_target = self::DIRECTORY_LANDING) {
 		
 		if ($mode_target == self::DIRECTORY_LOGIN) {
 			return ($str_property ? (self::$arr_directory_login[$str_property] ?? null) : self::$arr_directory_login);
@@ -214,7 +241,7 @@ class SiteStartEnvironment {
 		self::$arr_page = $arr_page;
 	}
 	
-	public static function getPage($str_property = false) {
+	public static function getPage($str_property = null) {
 		
 		return ($str_property ? (self::$arr_page[$str_property] ?? null) : self::$arr_page);
 	}
@@ -270,7 +297,7 @@ class SiteStartEnvironment {
 		self::$api = $arr_api;
 	}
 	
-	public static function getAPI($str_property = false) {
+	public static function getAPI($str_property = null) {
 		
 		return ($str_property ? (self::$api[$str_property] ?? null) : self::$api);
 	}
@@ -280,12 +307,12 @@ class SiteStartEnvironment {
 		self::$uri_translator = $arr_uri_translator;
 	}
 	
-	public static function getURITranslator($str_property = false) {
+	public static function getURITranslator($str_property = null) {
 		
 		return ($str_property ? (self::$uri_translator[$str_property] ?? null) : self::$uri_translator);
 	}
 	
-	public static function setFeedback($data, $str_variable = false) {
+	public static function setFeedback($data, $str_variable = null) {
 		
 		if ($str_variable) { // Update/override specific value
 			
@@ -351,7 +378,9 @@ class SiteStartEnvironment {
 			return;
 		}
 		
-		if (self::$session) { // When reopening the session, do not send cookies
+		$do_reopen = (self::$session_identifier !== null);
+		
+		if ($do_reopen) { // When reopening the session, do not send cookies
 
 			$arr_session_options = ['use_only_cookies' => false, 'use_cookies' => false, 'use_trans_sid' => false, 'cache_limiter' => ''];
 		} else {
@@ -363,22 +392,36 @@ class SiteStartEnvironment {
 			$arr_session_options = [];
 			$arr_cookie_options = ['lifetime' => 0, 'path' => '/', 'domain' => null, 'httponly' => true, 'secure' => $is_secure, 'samesite' => ($is_secure ? 'None; Partitioned' : null)];
 			
-			session_set_cookie_params($arr_cookie_options);	
+			session_set_cookie_params($arr_cookie_options);
 			
-			self::$session = uniqid('', true); // As unique as possible over multiple/parallel threads
+			self::$session_identifier = generateToken(12); // SESSION - REQUEST: uniqueness to check multiple/parallel threads
 			session_name(($is_secure ? '__Host-' : '').'1100CC');
 		}
 		
 		try {
-			session_start($arr_session_options);
+			session_start($arr_session_options); // SESSION - PASSPORT: 
 		} catch (Exception $e) {
 			// Reopening sessions is not really possible at the moment after sending output
 		}
 		
 		self::$num_session_open = 1;
 		
-		$_SESSION['session'] = self::$session; // Set identifier to indicate last session request
+		$_SESSION['session'] = self::$session_identifier; // Set identifier to indicate last session request
 		
+		if (!$do_reopen) {
+			
+			$_SESSION['count'] += 1;
+			
+			if (!isset($_SESSION['token'])) {
+				
+				self::$session_token = generateToken(32); // SESSION - DNA: CSRF / test request validity 
+				$_SESSION['token'] = self::$session_token;
+			} else {
+				
+				static::checkSessionToken();
+			}
+		}
+
 		ignore_user_abort(false);
 	}
 	
@@ -396,6 +439,17 @@ class SiteStartEnvironment {
 		ignore_user_abort(true); // Ignore user abort so we can run our own stuff
 	}
 	
+	public static function rotateSession($do_token = false) {
+		
+		session_regenerate_id(true); // Force new session ID on privilege change / login (CWE-384).
+		
+		if ($do_token) { // By default, do not rotate the token, it adds no CSRF protection and breaks other instances of the session.
+			
+			self::$session_token = generateToken(32);
+			$_SESSION['token'] = self::$session_token;
+		}
+	}
+	
 	public static function terminateSession($do_destroy = false) {
 		
 		$_SESSION = [];
@@ -407,19 +461,50 @@ class SiteStartEnvironment {
 	
 	public static function checkSession() {
 		
-		if (isset($_SESSION['session']) && $_SESSION['session'] == SiteStartEnvironment::$session) {
+		if (isset($_SESSION['session']) && $_SESSION['session'] == SiteStartEnvironment::$session_identifier) {
 			return true;
 		}
 		
 		return false;
 	}
+	
+	public static function checkSessionToken() { // CSRF
+		
+		if (static::getRequestState() == static::REQUEST_INDEX && variableHasValue($_SERVER['REQUEST_METHOD'], 'GET', 'HEAD', 'OPTIONS')) { // Check token only on state change requests (i.e. not simple GET-like)
+			return;
+		}
+		
+		$str_check = ($_SERVER['HTTP_1100CC_TOKEN'] ?? $_POST['token'] ?? '');
+		
+		if ($str_check === '' || !hash_equals($_SESSION['token'], $str_check)) {
+			
+			// Send the live token back with the error. Possibly the client has: a token from an old stale/emptied session, sent two requests near simultaneously, #2 is session-blocking, request one starts fresh session with new token, request two now uses that session but already sent old token.
+			$obj = Response::getObject();
+			$obj->token = $_SESSION['token'];
+			$obj->retry_request = true;
+			
+			error(Labels::getSystemLabel('msg_request_invalid_token'), TROUBLE_INVALID_REQUEST,
+				(STATE == STATE_DEVELOPMENT || getLabel('show_system_errors', 'D', true) ? LOG_BOTH : LOG_CLIENT),
+				'Session: '.$_SESSION['token'].EOL_1100CC.'Client: '.$str_check.EOL_1100CC.'Request: '.$_SERVER['REQUEST_METHOD']
+			);
+		}
+	}
 
 	public static function getSessionID($this_request = false) {
 		
-		if ($this_request) {
-			return (self::$session ?: 0);
+		if ($this_request) { // Return identifier for this request
+			return self::$session_identifier;
 		} else {
-			return (session_id() ?: 0);
+			return (session_id() ?: null);
+		}
+	}
+	
+	public static function getSessionToken($this_request = false) {
+		
+		if ($this_request) { // Return token when reset in this request
+			return self::$session_token;
+		} else {
+			return ($_SESSION['token'] ?? null);
 		}
 	}
 
@@ -658,8 +743,10 @@ class SiteStartEnvironment {
 	
 	public static function checkCookieSupport() {
 		
-		if (isset($_SESSION['LANDING_URL']) || self::isProcess()) { // Check for cookie support
-			return;
+		if (isset($_SESSION['count']) && $_SESSION['count'] > 1) { // Check for cookie support
+			return true;
+		} else if (self::isProcess() || self::getRequestState() == SiteStartEnvironment::REQUEST_API) { // No cookie support available
+			return false;
 		}
 		
 		$str_url = '/'.str_replace(URL_BASE, '', $_SERVER['HTTP_REFERER']);

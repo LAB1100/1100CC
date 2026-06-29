@@ -69,23 +69,39 @@
 	
 	$str_path_start = ($arr_path_info[1] ?? '');
 	
-	if ($str_path_start == 'robots.txt' || $str_path_start == 'humans.txt' || $str_path_start == 'version.txt') {
+	if ($str_path_start == 'robots.txt' || $str_path_start == 'llms.txt' || $str_path_start == 'humans.txt' || $str_path_start == 'version.txt') {
 		
 		header('Content-Type: text/plain;charset=utf-8');
 		
 		if ($str_path_start == 'robots.txt') {
+			
 			echo 'User-agent: *'.EOL_1100CC;
+			
 			if (STATE == STATE_DEVELOPMENT) {
+				
 				echo 'Disallow: /'.EOL_1100CC;
 			} else {
+				
 				echo 'Disallow: '.EOL_1100CC;
-				if (isPath(DIR_SITE_STORAGE.'sitemap/index.robots.txt')) {
-					echo read(DIR_SITE_STORAGE.'sitemap/index.robots.txt');
+				
+				if (isPath(DIR_SITE_STORAGE.'sitemap/robots/index.txt')) {
+					echo read(DIR_SITE_STORAGE.'sitemap/robots/index.txt');
+				}
+			}
+		} else if ($str_path_start == 'llms.txt') {
+			
+			if (STATE == STATE_DEVELOPMENT) {
+				
+			} else {
+					
+				if (isPath(DIR_SITE_STORAGE.'sitemap/llms/index.txt')) {
+					echo read(DIR_SITE_STORAGE.'sitemap/llms/index.txt');
 				}
 			}
 		} else if ($str_path_start == 'version.txt') {
 			echo Labels::getServerVariable('version');
 		} else {
+			
 			echo Labels::getServerVariable('humans');
 		}
 		
@@ -230,10 +246,20 @@
 	}
 	
 	if ($str_path_start == 'cache') {
-				
-		$cache = new FileCache($arr_path_info[2], $arr_path_info[3], implode('/', array_slice($arr_path_info, 4)));
-		$cache->cache();
-		$cache->read();
+		
+		try {
+			
+			$cache = new FileCache($arr_path_info[2], $arr_path_info[3], implode('/', array_slice($arr_path_info, 4)));
+			$cache->cache();
+			$cache->read();
+		} catch (RealTroubleThrown $e) {
+			
+			if ($e->getTroubleSuppress() != LOG_SYSTEM) {
+				error($e->getTroubleMessage(), TROUBLE_ERROR, LOG_CLIENT);
+			}
+
+			throw($e);
+		}
 		
 		exit;
 	}
@@ -513,10 +539,7 @@
 	}
 	
 	if (SiteStartEnvironment::getContext(SiteStartEnvironment::CONTEXT_PAGE_KIND) == '.p') {
-	
-		if (!isset($_SESSION['LANDING_URL'])) {
-			$_SESSION['LANDING_URL'] = SiteStartEnvironment::getRequestURL(false);
-		}
+		
 		if ($_SERVER['HTTP_REFERER'] && strpos($_SERVER['HTTP_REFERER'], URL_BASE) === false) {
 			$_SESSION['REFERER_URL'] = $_SERVER['HTTP_REFERER']; // Store referer url
 		}
@@ -575,6 +598,7 @@
 		$html_body = $doc->getHTML();
 		
 		$JSON->data_feedback = SiteEndEnvironment::getFeedback();
+		$JSON->token = SiteStartEnvironment::getSessionToken();
 		$JSON = Log::addToObject($JSON);
 		if (Settings::get('timing') === true) {
 			$JSON->timing = (microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
@@ -583,7 +607,7 @@
 		Response::location(['replace' => true, 'real' => SiteEndEnvironment::getLocation(), 'canonical' => SiteEndEnvironment::getLocation(true, SiteEndEnvironment::LOCATION_CANONICAL_NATIVE)]); // Make sure the resulting location is clean
 		
 		SiteEndEnvironment::addScript("PARSE = function() {"
-			."return JSON.parse(".value2JSON(value2JSON($JSON)).");"
+			."return JSON.parse(".value2JSON(value2JSON($JSON), JSON_DEFAULT_ENCODE & ~JSON_UNESCAPED_SLASHES).");"
 		."};");
 
 		if (SiteStartEnvironment::getPage('script')) {

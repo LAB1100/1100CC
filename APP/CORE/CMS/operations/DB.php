@@ -749,7 +749,7 @@ abstract class DBFunctions {
 		return "CREATE INDEX ".$identifier." ON ".$table." (".$sql_index.")".$sql_using;
 	}
 	
-	abstract public static function onConflict($key, $arr_values, $sql_other = false);
+	abstract public static function onConflict($key, $arr_values, $sql_other = false, $do_values_alias = false);
 	
 	abstract public static function group2String($sql_expression, $str_separator = ', ', $sql_clause = false);
 	

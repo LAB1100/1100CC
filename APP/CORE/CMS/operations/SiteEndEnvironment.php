@@ -41,7 +41,7 @@ class SiteEndEnvironment {
 		if ($is_url) {
 			self::$arr_head_tags[] = '<script type="text/javascript" src="'.$script.'"></script>';
 		} else {
-			self::$arr_head_tags[] = '<script type="text/javascript">'.$script.'</script>';
+			self::$arr_head_tags[] = '<script type="text/javascript" nonce="'.static::getRequestPolicyNonce().'">'.$script.'</script>';
 		}
 	}
 	
@@ -50,7 +50,7 @@ class SiteEndEnvironment {
 		if ($is_url) {
 			self::$arr_head_tags[] = '<link href="'.$style.'" rel="stylesheet" type="text/css" />';
 		} else {
-			self::$arr_head_tags[] = '<style>'.$style.'</style>';
+			self::$arr_head_tags[] = '<style nonce="'.static::getRequestPolicyNonce().'">'.$style.'</style>';
 		}
 	}
 		
@@ -207,11 +207,11 @@ class SiteEndEnvironment {
 		static::$is_root_shortcut = $is_root;
 	}
 	
-	public static function setRequestVariables($arr_variables, $num_index = false) {
+	public static function setRequestVariables($arr_variables, $num_index = null) {
 		
-		if ($num_index !== false) {
+		if ($num_index !== null) {
 			
-			if ($arr_variables === false) {
+			if ($arr_variables === null) {
 				unset(self::$arr_request_variables[$num_index]);
 			} else {
 				self::$arr_request_variables[$num_index] = $arr_variables;
@@ -228,14 +228,14 @@ class SiteEndEnvironment {
 			self::$arr_request_variables[$mod_id] = [];
 		}
 
-		foreach ($arr_variables as $var_name => $var) {
+		foreach ($arr_variables as $str_variable_name => $str_variable) {
 			
-			if ($var === false) {
-				unset(self::$arr_request_variables[$mod_id][$var_name]);
-			} else if (!is_integer($var_name)) {
-				self::$arr_request_variables[$mod_id][$var_name] = array_merge((array)self::$arr_request_variables[$mod_id][$var_name], (array)$var);
+			if ($str_variable === false) {
+				unset(self::$arr_request_variables[$mod_id][$str_variable_name]);
+			} else if (!is_integer($str_variable_name)) {
+				self::$arr_request_variables[$mod_id][$str_variable_name] = array_merge((array)self::$arr_request_variables[$mod_id][$str_variable_name], (array)$str_variable);
 			} else {
-				self::$arr_request_variables[$mod_id][] = $var;
+				self::$arr_request_variables[$mod_id][] = $str_variable;
 			}
 		}
 	}
@@ -272,26 +272,25 @@ class SiteEndEnvironment {
 				$arr[] = $mod_id.'.m';
 			}
 			
-			$cur_var_name = false;
+			$str_cur_variable_name = null;
 			
-			foreach ((array)$arr_variables as $var_name => $var) {
+			foreach ((array)$arr_variables as $str_variable_name => $variable) {
 
-				if (!is_numeric($var_name)) {
+				if (!is_numeric($str_variable_name)) {
 					
-					if ($cur_var_name !== $var_name) {
-						$arr[] = $var_name.'.v';
+					if ($str_cur_variable_name !== $str_variable_name) {
+						$arr[] = $str_variable_name.'.v';
 					}
 					
-					foreach ($var as $value) {
-
-						$arr[] = $value;
+					foreach ($variable as $str_variable) {
+						$arr[] = $str_variable;
 					}
 				} else {
 					
-					$arr[] = $var;
+					$arr[] = $variable;
 				}
 				
-				$cur_var_name = $var_name;
+				$str_cur_variable_name = $str_variable_name;
 			}
 		}
 
@@ -434,9 +433,59 @@ class SiteEndEnvironment {
 	
 	public static function checkRequestPolicy() {
 		
-		if (SiteStartEnvironment::inSecureContext() && SiteStartEnvironment::getRequestState() == SiteStartEnvironment::REQUEST_INDEX) {
-			
-			Response::addHeaders('Content-Security-Policy: frame-ancestors \'self\'');
+		if (SiteStartEnvironment::getRequestState() != SiteStartEnvironment::REQUEST_INDEX) {
+			return;
 		}
+		
+		$str_domains = '';
+		if (Settings::$server_file_host_name) {
+			$str_domains .= ' '.Settings::$server_file_host_name;
+			if (SERVER_NAME_SUB) {
+				$str_domains .= ' '.SERVER_NAME_SUB.Settings::$server_file_host_name;
+			}
+		}
+		
+		if (SiteStartEnvironment::inSecureContext()) {
+			
+			/*$str_policy = 'default-src \'self\';'
+				.' script-src \'self\''.$str_domains.' \'nonce-'.static::getRequestPolicyNonce().'\';'
+				.' style-src \'self\''.$str_domains.' fonts.googleapis.com \'nonce-'.static::getRequestPolicyNonce().'\';'
+				.' img-src * blob: data:;'
+				.' font-src \'self\''.$str_domains.' fonts.gstatic.com;'
+				.' connect-src \'self\' blob:;'
+				.' base-uri \'self\';'
+				.' form-action \'self\';'
+				.' frame-ancestors \'self\';'
+			;*/
+			
+			if (!isset($_SESSION['CUR_USER'])) { // Login-related page
+				
+				$str_policy = 'default-src \'self\';'
+					.' script-src \'self\''.$str_domains.' \'nonce-'.static::getRequestPolicyNonce().'\';'
+					.' style-src \'self\''.$str_domains.' fonts.googleapis.com \'nonce-'.static::getRequestPolicyNonce().'\';'
+					.' img-src \'self\''.$str_domains.';'
+					.' font-src \'self\''.$str_domains.' fonts.gstatic.com;'
+					.' base-uri \'self\';'
+					.' form-action \'self\';'
+					.' frame-ancestors \'self\';'
+				;
+			} else { // Logged in
+				
+				$str_policy = 'frame-ancestors \'self\'';
+			}
+			
+			Response::addHeaders('Content-Security-Policy: '.$str_policy);
+		}
+	}
+	
+	public static function getRequestPolicyNonce() {
+		
+		static $str_nonce = null;
+		
+		if ($str_nonce === null) {
+			$str_nonce = base64_encode(random_bytes(16));
+		}
+		
+		return $str_nonce;
 	}
 }

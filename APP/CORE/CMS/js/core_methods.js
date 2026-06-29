@@ -192,7 +192,6 @@ function Commands() {
 		}
 		
 		var arr_request = SELF.prepare(elm_action, {mod: mod_id, method: method, id: command_id, module: module, value: value});
-		let call = null;
 		
 		FEEDBACK.request(elm_action, elm_context, {
 			type: 'POST',
@@ -201,10 +200,6 @@ function Commands() {
 			url: LOCATION.getURL('command'),
 			data: arr_request.data,
 			processData: false,
-			context: elm_action,
-			beforeSend: function(xhr, settings) {
-				call = settings;
-			},
 			uploadProgress: function(event, position, total, percent) {
 				//elm_context.find('progress').removeClass('hide').attr('value', percent);
 			},
@@ -214,7 +209,7 @@ function Commands() {
 					
 					if (json.do_download) {
 						
-						SELF.parse(json, target, elm_context, settings, call, function() {
+						SELF.parse(json, target, elm_action, elm_context, settings, function() {
 
 							SCRIPTER.triggerEvent(elm_action, 'commandfinished');
 						});
@@ -344,7 +339,6 @@ function Commands() {
 								}
 								
 								arr_request = SELF.prepare(elm_form, arr_request);
-								let call = null;
 								
 								FEEDBACK.request(elm_popup, elm_popup, {
 									type: 'POST',
@@ -353,10 +347,6 @@ function Commands() {
 									url: LOCATION.getURL('command'),
 									data: arr_request.data,
 									processData: false,
-									context: elm_popup,
-									beforeSend: function(xhr, settings) {
-										call = settings;
-									},
 									uploadProgress: function(event, position, total, percent) {
 										elm_popup.find('progress').removeClass('hide').attr('value', percent);
 									},
@@ -379,7 +369,7 @@ function Commands() {
 												call_popup(json);
 											} else {
 												
-												SELF.parse(json, target, elm_context, settings, call, function() {
+												SELF.parse(json, target, elm_popup, elm_context, settings, function() {
 													
 													LOCATION.unlock(elm_popup[0]);
 													obj_overlay.close();
@@ -467,7 +457,6 @@ function Commands() {
 			url: LOCATION.getURL('command'),
 			data: arr_request.data,
 			processData: false,
-			context: elm_action,
 			success: function(json) {
 				
 				FEEDBACK.check(elm_action, json, function() {
@@ -501,7 +490,6 @@ function Commands() {
 						}
 
 						var arr_request = SELF.prepare(false, {mod: mod_id, method: method, id: command_id, module: module, value: value});
-						var call = false;
 						
 						FEEDBACK.request(elm_popup, elm_popup, {
 							type: 'POST',
@@ -510,14 +498,10 @@ function Commands() {
 							url: LOCATION.getURL('command'),
 							data: arr_request.data,
 							processData: false,
-							context: elm_popup,
-							beforeSend: function(xhr, settings) {
-								call = settings;
-							},
 							success: function(json) {
 								FEEDBACK.check(elm_popup, json, function() {
 									
-									SELF.parse(json, target, elm_context, settings, call, function() {
+									SELF.parse(json, target, elm_popup, elm_context, settings, function() {
 										
 										obj_overlay.close();
 										SCRIPTER.triggerEvent(elm_action, 'commandfinished');
@@ -606,7 +590,6 @@ function Commands() {
 		}
 
 		var arr_request = SELF.prepare(elm_action, {mod: getModID(elm_context), method: method, id: command_id, module: module, value: value});
-		var call = false;
 		
 		FEEDBACK.request(elm_action, elm_context, {
 			type: 'POST',
@@ -615,17 +598,13 @@ function Commands() {
 			url: LOCATION.getURL('command'),
 			data: arr_request.data,
 			processData: false,
-			context: elm_action,
-			beforeSend: function(xhr, settings) {
-				call = settings;
-			},
 			uploadProgress: function(event, position, total, percent) {
 				//elm_context.find('progress').removeClass('hide').attr('value', percent);
 			},
 			success: function(json) {
 				FEEDBACK.check(elm_action, json, function() {
 					
-					SELF.parse(json, target, elm_context, settings, call, function() {
+					SELF.parse(json, target, elm_action, elm_context, settings, function() {
 						
 						SCRIPTER.triggerEvent(elm_action, 'commandfinished');
 					});
@@ -708,7 +687,6 @@ function Commands() {
 			}
 			
 			arr_request = SELF.prepare(elm_context, arr_request);
-			var call = false;
 			
 			FEEDBACK.request(elm_action, elm_context, {
 				type: 'POST',
@@ -717,10 +695,6 @@ function Commands() {
 				url: LOCATION.getURL('command'),
 				data: arr_request.data,
 				processData: false,
-				context: elm_action,
-				beforeSend: function(xhr, settings) {
-					call = settings;
-				},
 				uploadProgress: function(event, position, total, percent) {
 					elm_context.find('progress').removeClass('hide').attr('value', percent);
 				},
@@ -735,7 +709,7 @@ function Commands() {
 						
 						var elm_parent = elm_context.parent();
 						
-						SELF.parse(json, target, elm_context, settings, call, function() {
+						SELF.parse(json, target, elm_action, elm_context, settings, function() {
 						
 							if (!onStage(elm_action[0])) {
 	
@@ -972,7 +946,7 @@ function Commands() {
 		return {contentType: contentType, data: data};
 	};
 	
-	this.parse = function(json, target, elm_context, arr_settings, call, callback) {
+	this.parse = function(json, target, elm_action, elm_context, arr_settings, callback) {
 		
 		let elm_container = null;
 		if (arr_settings.elm_container) {
@@ -981,14 +955,14 @@ function Commands() {
 			elm_container = getContainer(elm_context); // Originating element container
 		}
 		
-		if (call.is_discard) { // Cancel call to new parse from old parse
+		const arr_request = getElement(elm_action).request.settings;
+		
+		if (arr_request.is_discard) { // Cancel call to new parse from old parse
 			
-			delete call.is_discard;
+			delete arr_request.is_discard;
 			return false;
 		}
-		
-		const elm_action = call.context;
-		
+
 		if (json.do_confirm) {
 			
 			if (!elm_context.closest('.mod').length) {
@@ -1017,7 +991,7 @@ function Commands() {
 				}
 				
 				try {
-					var arr_data = JSON.parse(call.data);
+					var arr_data = JSON.parse(arr_request.data);
 				} catch (e) {};
 				
 				if (arr_data) { // JSON
@@ -1030,32 +1004,32 @@ function Commands() {
 						$.extend(arr_data, json.do_confirm);
 					}
 					
-					call.data = JSON.stringify(arr_data);
+					arr_request.data = JSON.stringify(arr_data);
 				} else { // FormData
 					
-					call.data.append('is_confirm', (is_confirm ? 1 : 0));
-					call.data.append('is_discard', (is_confirm ? 0 : 1));
+					arr_request.data.append('is_confirm', (is_confirm ? 1 : 0));
+					arr_request.data.append('is_discard', (is_confirm ? 0 : 1));
 					
 					if (typeof json.do_confirm === 'object') {
 						
 						for (const key in json.do_confirm) {
 							
-							call.data.delete(key);
+							arr_request.data.delete(key);
 							
 							const value = json.do_confirm[key];
 							
 							if (typeof value === 'object') {
-								call.data.append('json['+key+']', JSON.stringify(value));
+								arr_request.data.append('json['+key+']', JSON.stringify(value));
 							} else {
-								call.data.append(key, value);
+								arr_request.data.append(key, value);
 							}
 						}
 					}
 				}
 				
-				call.is_discard = !is_confirm;
+				arr_request.is_discard = !is_confirm;
 
-				$.ajax(call);
+				FEEDBACK.callRequest(arr_request);
 			};
 			
 			let obj_overlay = null;
@@ -1093,7 +1067,7 @@ function Commands() {
 			let arr_data = null;
 			
 			try {
-				arr_data = JSON.parse(call.data);
+				arr_data = JSON.parse(arr_request.data);
 			} catch (e) {};
 			
 			if (arr_data) { // JSON
@@ -1104,14 +1078,14 @@ function Commands() {
 				
 				arr_data.is_download = true;
 				
-				call.data = JSON.stringify(arr_data);
+				arr_request.data = JSON.stringify(arr_data);
 			} else { // FormData
 				
 				if (typeof json.do_download === 'object') {
 					
 					for (const key in json.do_download) {
 						
-						call.data.delete(key);
+						arr_request.data.delete(key);
 						
 						const value = json.do_download[key];
 						
@@ -1120,20 +1094,20 @@ function Commands() {
 							// Append to JSON in FormData
 							
 							let arr_json = {};
-							if (call.data.has('json')) {
-								arr_json = JSON.parse(call.data.get('json'));
+							if (arr_request.data.has('json')) {
+								arr_json = JSON.parse(arr_request.data.get('json'));
 							}
 							arr_json[key] = value;
 							
-							call.data.append('json', JSON.stringify(arr_json));
+							arr_request.data.append('json', JSON.stringify(arr_json));
 						} else {
 							
-							call.data.append(key, value);
+							arr_request.data.append(key, value);
 						}
 					}
 				}
 				
-				call.data.append('is_download', 1);
+				arr_request.data.append('is_download', 1);
 			}
 			
 			if (!FEEDBACK.start(elm_action)) {
@@ -1141,65 +1115,70 @@ function Commands() {
 			}
 			
 			LOADER.progress(elm_action, 0);
-
-			const xhr = new XMLHttpRequest();
-			xhr.responseType = 'blob';
-			xhr.onprogress = function(e) {
+			
+			const call_xhr = function() {
 				
-				if (!e.lengthComputable) {
-					return;
-				}
-				
-				LOADER.progress(elm_action, parseInt((e.loaded / e.total) * 100));
-			};
-			xhr.onload = async function(e) {
-				
-				const blob = xhr.response;
-				
-				if (blob.type == 'text/plain') {
+				const xhr = new XMLHttpRequest();
+				xhr.responseType = 'blob';
+				xhr.onprogress = function(e) {
 					
-					let json = null;
-					
-					try {
-						
-						const str_text = await blob.text();
-						json = JSON.parse(str_text);
-					} catch(e) {}
-					
-					if (json) {
-						
-						FEEDBACK.check(elm_action, json, function() {
-							
-							if (callback) {
-								callback();
-							}
-						});
-						
+					if (!e.lengthComputable) {
 						return;
 					}
-				}
+					
+					LOADER.progress(elm_action, parseInt((e.loaded / e.total) * 100));
+				};
+				xhr.onload = async function(e) {
+					
+					const blob = xhr.response;
+					
+					if (blob.type == 'text/plain') {
+						
+						let json = null;
+						
+						try {
+							
+							const str_text = await blob.text();
+							json = JSON.parse(str_text);
+						} catch(e) {}
+						
+						if (json) {
+							
+							FEEDBACK.check(elm_action, json, function() {
+								
+								if (callback) {
+									callback();
+								}
+							});
+							
+							return;
+						}
+					}
 
-				let str_filename = xhr.getResponseHeader('Content-Disposition');
-				
-				if (!str_filename) {
-					return;
-				}
-				
-				str_filename = str_filename.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)[1]; // https://stackoverflow.com/a/23054920/
+					let str_filename = xhr.getResponseHeader('Content-Disposition');
+					
+					if (!str_filename) {
+						return;
+					}
+					
+					str_filename = str_filename.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)[1]; // https://stackoverflow.com/a/23054920/
 
-				const elm_a = document.createElement('a');
-				elm_a.href = window.URL.createObjectURL(blob);
-				elm_a.download = str_filename;
+					const elm_a = document.createElement('a');
+					elm_a.href = window.URL.createObjectURL(blob);
+					elm_a.download = str_filename;
+					
+					SCRIPTER.triggerEvent(elm_a, 'click', false, {do_native: true});
+					
+					FEEDBACK.stop(elm_action);
+				};
 				
-				SCRIPTER.triggerEvent(elm_a, 'click', false, {do_native: true});
-				
-				FEEDBACK.stop(elm_action);
+				return xhr;
 			};
 
 			FEEDBACK.request(elm_action, elm_context, {
-				xhr: xhr,
-				url: call.url,
-				data: call.data
+				call_xhr: call_xhr,
+				url: arr_request.url,
+				data: arr_request.data
 			});
 			
 			return false;
@@ -1422,13 +1401,17 @@ function Commands() {
 		
 		var elm = getElement(elm);
 		
-		elm.command_cacher = this;
+		if (elm.command_cacher) {
+			return elm.command_cacher;
+		}
+		elm.command_cacher = SELF_CACHER;
 		
 		var do_preload = false;
 		var arr_preload_call = [];
-		var callback_preload = false;
+		var callback_preload = null;
 		
-		this.obj_cache = {};
+		this.arr_state = {};
+		this.arr_cache = {};
 				
 		this.preload = function(arr_call, callback) {
 			
@@ -1442,24 +1425,18 @@ function Commands() {
 		
 		this.setPreloadCallback = function(callback) {
 			
-			callback_preload = (callback ? callback : false);
+			callback_preload = (callback ? callback : null);
 		};
 		
-		var preloadNext = function(start) {
+		var preloadNext = function(is_start) {
 					
-			if (arr_preload_call.length && !start) {
-				
-				if (arr_preload_call[0][1]) {
-					
-					var identifier = elm.getAttribute('data-cache');
-					arr_preload_call[0][1](SELF_CACHER.obj_cache[identifier]); // Callback
-				}
+			if (arr_preload_call.length && !is_start) {
 				arr_preload_call.shift();
 			}
 			
 			if (arr_preload_call.length) {
 				
-				arr_preload_call[0][0](); // Launch
+				arr_preload_call[0](); // Launch
 			} else {
 				
 				do_preload = false;
@@ -1470,58 +1447,75 @@ function Commands() {
 			}
 		};
 		
+		this.setIdentifier = function(str_identifier) {
+		
+			elm.dataset.cache = str_identifier;
+		};
+		
 		this.run = function(command, func, callback_preloading) {
 			
-			var identifier = elm.getAttribute('data-cache');
+			const str_identifier = elm.dataset.cache;
+			const str_data_identifier = JSON.stringify(COMMANDS.getData(elm));
 			
-			if (!SELF_CACHER.obj_cache[identifier]) {
+			if (SELF_CACHER.arr_state[str_identifier] != str_data_identifier) { // Invalidate cache when the request data is different
+				SELF_CACHER.arr_cache[str_identifier] = null;
+			}
+			SELF_CACHER.arr_state[str_identifier] = str_data_identifier;
+			
+			if (!SELF_CACHER.arr_cache[str_identifier]) {
 				
 				PARENT.setTarget(elm, function(data) {
 					
-					SELF_CACHER.obj_cache[identifier] = data;
+					SELF_CACHER.arr_cache[str_identifier] = data; // Store original call
+					
+					const new_data = (typeof data === 'object' ? structuredClone(data) : data); // Return fresh clone
 					
 					if (do_preload) {
-						
-						preloadNext();
-						
+
 						if (callback_preloading) {
-							callback_preloading();
+							callback_preloading.call(elm, new_data);
 						}
-					} else {
 						
-						func.call(elm, data);
+						preloadNext();						
+					} else {
+
+						func.call(elm, new_data);
 					}
 				});
 
 				if (command == 'quick') {
-					SELF_CACHER.quickCommand(elm);
+					SELF.quickCommand(elm);
 				} else if (command == 'popup') {
-					SELF_CACHER.popupCommand(elm);
+					SELF.popupCommand(elm);
 				} else if (command == 'message') {
-					SELF_CACHER.messageCommand(elm);
+					SELF.messageCommand(elm);
 				} else if (command == 'form') {
-					SELF_CACHER.formCommand(elm);
+					SELF.formCommand(elm);
 				}
 			} else {
 			
 				if (!do_preload) {
-					func.call(elm, SELF_CACHER.obj_cache[identifier]);
+					
+					const data = SELF_CACHER.arr_cache[str_identifier];
+					const new_data = (typeof data === 'object' ? structuredClone(data) : data); // Return fresh clone
+					
+					func.call(elm, new_data);
 				}
 			}
 		};	
-	}
+	};
 
 	this.checkCacher = function(elm, command, func, callback_preloading) {
 		
 		var elm = getElement(elm);
 		
-		var obj_cacher = elm.command_cacher;
+		let cacher = elm.command_cacher;
 		
-		if (!obj_cacher) {
+		if (!cacher) {
 			
-			if (elm.hasAttribute('data-cache')) {
+			if (elm.dataset.cache) {
 				
-				obj_cacher = new SELF.Cacher(elm);
+				cacher = new SELF.Cacher(elm);
 			} else {
 				
 				SELF.setTarget(elm, func);
@@ -1540,7 +1534,7 @@ function Commands() {
 			}
 		}
 		
-		obj_cacher.run(command, func, callback_preloading);
+		cacher.run(command, func, callback_preloading);
 	};
 }
 var COMMANDS = new Commands();
@@ -1952,7 +1946,6 @@ function DataTable(elm, arr_options) {
 				url: LOCATION.getURL('command'),
 				data: arr_request.data,
 				processData: false,
-				context: elm_action,
 				error: function() {
 					
 					do_sort = false;							
@@ -2129,7 +2122,12 @@ function DataTable(elm, arr_options) {
 					const arr_row_attr = arr_row.attr;
 					
 					for (const key in arr_row_attr) {
-						elm_tr.setAttribute(key, arr_row_attr[key]);
+						
+						if (key == 'style') {
+							elm_tr.style.cssText = arr_row_attr[key];
+						} else {
+							elm_tr.setAttribute(key, arr_row_attr[key]);
+						}
 					}
 				}
 				
@@ -2141,10 +2139,15 @@ function DataTable(elm, arr_options) {
 
 					if (arr_row.cell && arr_row.cell[j] && arr_row.cell[j].attr) {
 						
-						var arr_cell_attr = arr_row.cell[j].attr;
+						const arr_cell_attr = arr_row.cell[j].attr;
 						
-						for (var key in arr_cell_attr) {
-							elm_td.setAttribute(key, arr_cell_attr[key]);
+						for (const key in arr_cell_attr) {
+							
+							if (key == 'style') {
+								elm_td.style.cssText = arr_cell_attr[key];
+							} else {
+								elm_td.setAttribute(key, arr_cell_attr[key]);
+							}
 						}
 					}
 						

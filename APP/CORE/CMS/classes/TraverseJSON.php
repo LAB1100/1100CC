@@ -464,12 +464,10 @@ class TraverseJSON {
 					} else if (strStartsWith($str_check, 'regex:')) { // regex:/pattern/flags:template
 						
 						$str_check = substr($str_check, 6);
+						$func_callback = str2RegularExpressionFunction($str_check);
 						
-						if (preg_match('/^\/([^\/]*)\/([a-zA-Z]*):(.*)$/s', $str_check, $arr_match)) {
-							
-							$arr_expression_settings = parseRegularExpression($arr_match[1], $arr_match[2], $arr_match[3], true);
-							
-							$s_arr_switch[static::SWITCH_REGEX] = fn($v) => strRegularExpression($v, $arr_expression_settings['pattern'], $arr_expression_settings['flags'], $arr_expression_settings['template']);
+						if ($func_callback) {
+							$s_arr_switch[static::SWITCH_REGEX] = $func_callback;
 						}
 					} else if (strStartsWith($str_check, 'sort:')) { // sort:direction,mode
 						

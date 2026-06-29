@@ -2731,15 +2731,73 @@ function Assets() {
 		if (arr_options.script) {
 			
 			const call = function() {
-			
+				
+				const func_load_script = function(str_identifier_script, str_script) {
+					
+					return new Promise(function(resolve, reject) {
+						
+						let str_url_script = (str_host ? str_host : '')+str_identifier_script;
+						
+						if (str_script != null) {
+							
+							const str_script_debug = str_script+EOL_1100CC+'//# sourceURL='+str_identifier_script; // Add sourceURL: see script in console
+							const blob = new Blob([str_script_debug], {type: 'application/javascript'});
+							str_url_script = URL.createObjectURL(blob);
+						}
+						
+						const elm_script = document.createElement('script');
+						elm_script.src = str_url_script;
+						elm_script.async = true;
+						
+						const func_unset = function() {
+							
+							if (str_script != null) {
+								URL.revokeObjectURL(str_url_script);
+							}
+							elm_script.remove();
+						};
+	
+						elm_script.onload = function() {
+							
+							func_unset();
+							resolve('');
+						};
+	
+						elm_script.onerror = function() {
+							
+							func_unset();
+							reject();
+						}
+						
+						document.head.appendChild(elm_script);
+						
+						/*const xhr = new XMLHttpRequest();
+						xhr.onreadystatechange = function() {
+							
+							if (this.readyState == 4) {
+								
+								if (this.status == 200) {
+									
+									resolve(this.response); // Return raw script for processing
+									return;
+								}
+								reject();
+							}
+						}
+						xhr.open('GET', (str_host ? str_host : '')+str_url_script, true);
+						xhr.responseType = 'text';
+						xhr.send();*/
+					});
+				};
+				
 				let num_count = arr_options.script.length;
 				
-				const func_asset = function(script, text) {
+				const func_asset = function(str_identifier_script, str_script) {
 					
 					num_count--;
 					
-					if (text != null) {
-						obj_fetched.script[script] = text;
+					if (str_script != null) {
+						obj_fetched.script[str_identifier_script] = str_script;
 					}
 					
 					if (num_count) {
@@ -2748,22 +2806,21 @@ function Assets() {
 					
 					func_check();
 				};
-				
-				const func_check = function() { // Check if scripts are loading from possible other call
+
+				const func_check = async function() { // Check if scripts are loading from possible other call
 
 					for (let i = 0, len = arr_options.script.length; i < len; i++) {
 						
-						const script = arr_options.script[i];
-						const str_script = obj_fetched.script[script];
+						const str_identifier_script = arr_options.script[i];
+						const str_script = obj_fetched.script[str_identifier_script];
 						
 						if (str_script !== null && str_script !== '') {
 							
-							// Call in global scope
-							(function() {
-								eval.apply(this, arguments);
-							}(str_script))
+							// Should only get here when script is not loaded by URL
+							
+							obj_fetched.script[str_identifier_script] = ''; // Set as initialising/initialised
 
-							obj_fetched.script[script] = '';
+							await func_load_script(str_identifier_script, str_script);
 						} else if (str_script === null) { // Script is still loading in other call
 							
 							setTimeout(func_check, 50);
@@ -2776,36 +2833,25 @@ function Assets() {
 				
 				for (let i = 0, len = arr_options.script.length; i < len; i++) {
 
-					const script = arr_options.script[i];
+					const str_identifier_script = arr_options.script[i];
 					
-					if (obj_fetched.script[script] !== undefined) {
+					if (obj_fetched.script[str_identifier_script] !== undefined) {
 
-						func_asset(script);
+						func_asset(str_identifier_script);
 						continue;
 					}
 					
-					obj_fetched.script[script] = null; // Set as loading, not undefined anymore
+					obj_fetched.script[str_identifier_script] = null; // Set as loading, not undefined anymore
 					
 					const call_script = function() {
-						
-						const cur_script = script;
-						
-						const xhr = new XMLHttpRequest();
-						xhr.onreadystatechange = function() {
-							
-							if (this.readyState == 4) {
-								
-								if (this.status == 200) {
-									
-									func_asset(cur_script, this.response);
-									return;
-								}
-								func_asset(cur_script, '');
-							}
-						}
-						xhr.open('GET', (str_host ? str_host : '')+cur_script, true);
-						xhr.responseType = 'text';
-						xhr.send(); 
+
+						func_load_script(str_identifier_script)
+							.then(function(response) {
+								func_asset(str_identifier_script, response);
+							})
+							.catch(function(error) {
+								func_asset(str_identifier_script, '');
+							});
 					};
 					call_script();
 				}
@@ -2832,17 +2878,17 @@ function Assets() {
 				
 				for (let i = 0, len = arr_options.font.length; i < len; i++) {
 					
-					const font = arr_options.font[i];
+					const str_identifier_font = arr_options.font[i];
 					
-					if (obj_fetched.font[font]) {
+					if (obj_fetched.font[str_identifier_font]) {
 						
 						func_asset();
 						continue;
 					}
 					
-					obj_fetched.font[font] = true;
+					obj_fetched.font[str_identifier_font] = true;
 					
-					FontDetect.onFontLoaded(font, func_asset, func_asset);
+					FontDetect.onFontLoaded(str_identifier_font, func_asset, func_asset);
 				}
 			};
 			call();
@@ -2864,13 +2910,10 @@ function Assets() {
 						
 						for (let i = 0, len = arr_options.media.length; i < len; i++) {
 
-							const resource = arr_options.media[i];
-							const arr_resource = obj_fetched.media[resource];
+							const str_identifier_resource = arr_options.media[i];
+							const arr_resource = obj_fetched.media[str_identifier_resource];
 							
-							if (!arr_resource.image) {
-								
-								// Something could be wrong, do not stall
-							} else if (arr_resource.image.width || arr_resource.image.complete) {
+							if (arr_resource.image.width || arr_resource.image.complete) {
 
 								arr_resource.width = (arr_resource.image.width ? arr_resource.image.width : 100);
 								arr_resource.height = (arr_resource.image.height ? arr_resource.image.height : 100);
@@ -2898,20 +2941,27 @@ function Assets() {
 					func_check();
 				};
 
-				const func_asset = function(resource, value) {
+				const func_asset = function(str_identifier_resource, value) {
 					
 					num_count--;
 					
-					if (value != null) {
-
-						const store = (window.URL || window.webkitURL).createObjectURL(value);
+					if (value !== undefined) {
+						
+						let store = null;
+						
+						if (value === null) {
+							store = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='; // 1x1 black transparent
+							//store = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='; // 1x1 black
+						} else {
+							store = URL.createObjectURL(value);
+						}
 						
 						const image = new Image();
 						image.src = store;
 						
-						obj_fetched.media[resource] = {resource: store, image: image, width: null, height: null};
+						obj_fetched.media[str_identifier_resource] = {resource: store, image: image, width: null, height: null};
 					}
-					
+
 					if (num_count) {
 						return;
 					}
@@ -2921,19 +2971,19 @@ function Assets() {
 				
 				for (let i = 0, len = arr_options.media.length; i < len; i++) {
 
-					const resource = arr_options.media[i];
+					const str_identifier_resource = arr_options.media[i];
 					
-					if (obj_fetched.media[resource] !== undefined) {
+					if (obj_fetched.media[str_identifier_resource] !== undefined) {
 
-						func_asset(resource);
+						func_asset(str_identifier_resource);
 						continue;
 					}
 					
-					obj_fetched.media[resource] = null; // Set as loading, not undefined anymore
+					obj_fetched.media[str_identifier_resource] = null; // Set as loading, not undefined anymore
 					
 					const call_media = function() {
 						
-						const cur_resource = resource;
+						const str_url_resource = str_identifier_resource;
 						
 						const xhr = new XMLHttpRequest();
 						xhr.onreadystatechange = function() {
@@ -2942,13 +2992,13 @@ function Assets() {
 								
 								if (this.status == 200) {
 									
-									func_asset(cur_resource, this.response);
+									func_asset(str_url_resource, this.response);
 									return;
 								}
-								func_asset(cur_resource);
+								func_asset(str_url_resource, null);
 							}
 						}
-						xhr.open('GET', (str_host ? str_host : '')+cur_resource, true);
+						xhr.open('GET', (str_host ? str_host : '')+str_url_resource, true);
 						xhr.responseType = 'blob';
 						xhr.send(); 
 					};
@@ -2966,9 +3016,9 @@ function Assets() {
 		}
 	};
 	
-	this.getMedia = function(resource) {
+	this.getMedia = function(str_identifier_resource) {
 		
-		var arr_resource = obj_fetched.media[resource];
+		var arr_resource = obj_fetched.media[str_identifier_resource];
 		
 		return arr_resource;
 	};
@@ -2983,13 +3033,13 @@ function Assets() {
 			
 			var func_check = function() {
 				
-				var do_wait = false;
+				let do_wait = false;
 				
-				for (var i = 0, len = arr.length; i < len; i++) {
+				for (let i = 0, len = arr.length; i < len; i++) {
 					
-					var file = arr[i];
+					const str_identifier_file = arr[i];
 					
-					if (obj_store[file] === false) {
+					if (obj_store[str_identifier_file] === false) {
 						do_wait = true;
 					}						
 				}
@@ -3011,40 +3061,38 @@ function Assets() {
 			func_check();
 		};
 		
-		var func_asset = function(file, content) {
+		var func_asset = function(str_identifier_file, content) {
 			
 			num_count--;
 			
 			if (content != undefined) {
-				
-				obj_store[file] = content;
+				obj_store[str_identifier_file] = content;
 			}
 			
 			if (!num_count) {
-				
 				func_process();
 			}
 		};
 				
-		for (var i = 0, len = arr.length; i < len; i++) {
+		for (let i = 0, len = arr.length; i < len; i++) {
 
-			var file = arr[i];
+			const str_identifier_file = arr[i];
 			
-			if (obj_store[file] != undefined) {
+			if (obj_store[str_identifier_file] != undefined) {
 
-				func_asset(file);
+				func_asset(str_identifier_file);
 				continue;
 			}
 			
-			obj_store[file] = false;
+			obj_store[str_identifier_file] = false;
 			
-			var call_load = function() {
+			const func_load = function() {
 				
-				const cur_file = file;
-				let str_url = (str_url_prefix ? str_url_prefix : '')+cur_file+(str_url_affix ? str_url_affix : '');
+				const str_url_file = str_identifier_file;
+				let str_url_fetch = (str_url_prefix ? str_url_prefix : '')+str_url_file+(str_url_affix ? str_url_affix : '');
 				
-				if (!SELF.getProtocolExternal(str_url)) {
-					str_url = (str_host ? str_host : '')+str_url;
+				if (!SELF.getProtocolExternal(str_url_fetch)) {
+					str_url_fetch = (str_host ? str_host : '')+str_url_fetch;
 				}				
 				
 				const xhr = new XMLHttpRequest();
@@ -3054,17 +3102,17 @@ function Assets() {
 						
 						if (this.status == 200) {
 							
-							func_asset(cur_file, this.response);
+							func_asset(str_url_file, this.response);
 							return;
 						}
-						func_asset(cur_file, '');
+						func_asset(str_url_file, '');
 					}
 				}
-				xhr.open('GET', str_url, true);
+				xhr.open('GET', str_url_fetch, true);
 				xhr.responseType = str_type;
 				xhr.send(); 
 			};
-			call_load();
+			func_load();
 		}
 	};
 	
@@ -4098,25 +4146,6 @@ function resizeDataTable(elm, force) { // Make tables fit
 
 // HELPERS
 
-function loopJSONFunctionEval(obj) {
-	
-	$.each(obj, function(key, value) {
-
-		if (typeof value == "boolean") {
-
-		} else if (typeof value == "object") {
-			loopJSONFunctionEval(value);
-		} else {
-			if (value.indexOf('funct') == 0) {
-				eval('temp='+value);
-				obj[key] = temp;
-			}
-		}
-	});
-	
-	return obj;
-}
-
 function decodeHTMLSpecialChars(str) {
 	
 	var str = (str == null ? '' : ''+str);
@@ -4429,13 +4458,13 @@ function Pulse(elm, arr_options) {
 		
 		if (!is_stopping) {
 			
-			var ease_in = arr_options.ease_in;
+			const ease_in = arr_options.ease_in;
 			arr_options.ease_in = arr_options.ease_out;
 			arr_options.ease_out = ease_in;
-			var delay_in = arr_options.delay_in;
+			const delay_in = arr_options.delay_in;
 			arr_options.delay_in = arr_options.delay_out;
 			arr_options.delay_out = delay_in;
-			var from = arr_options.from;
+			const from = arr_options.from;
 			arr_options.from = arr_options.to;
 			arr_options.to = from;
 			
@@ -4457,14 +4486,14 @@ function Pulse(elm, arr_options) {
 			arr_options.to = false;
 		}
 
-		var arr_properties = {from: {}, to: {}};
+		const arr_properties = {from: {}, to: {}};
 		
-		var arr_style = window.getComputedStyle(cur[0]);
+		let arr_style = window.getComputedStyle(cur[0]);
 		
-		var arr_cur_css = {background_color: arr_style['background-color'], border_color: arr_style['border-top-color'], color: arr_style['color']};
-		var str_style = cur[0].getAttribute('style');
+		const arr_cur_css = {background_color: arr_style['background-color'], border_color: arr_style['border-top-color'], color: arr_style['color']};
+		const str_style = cur[0].style.cssText;
 		
-		cur[0].removeAttribute('style');
+		cur[0].style.cssText = '';
 		
 		if (arr_options.to) {
 			cur.addClass(arr_options.to);
@@ -4475,9 +4504,9 @@ function Pulse(elm, arr_options) {
 		
 		arr_style = window.getComputedStyle(cur[0]);
 		
-		var arr_new_css = {background_color: arr_style['background-color'], border_color: arr_style['border-top-color'], color: arr_style['color']};
+		const arr_new_css = {background_color: arr_style['background-color'], border_color: arr_style['border-top-color'], color: arr_style['color']};
 		
-		cur[0].setAttribute('style', str_style);
+		cur[0].style.cssText = str_style;
 		if (arr_options.to) {
 			cur.removeClass(arr_options.to);
 		}
@@ -4485,14 +4514,16 @@ function Pulse(elm, arr_options) {
 			cur.addClass(arr_options.from);
 		}
 		
+		arr_color = null;
+		
 		if (arr_cur_css.color != arr_new_css.color) {
 			
-			var arr_color = parseCSSColor(arr_cur_css.color);
+			arr_color = parseCSSColor(arr_cur_css.color);
 			arr_properties.from.colorRed = arr_color.r;
 			arr_properties.from.colorGreen = arr_color.g;
 			arr_properties.from.colorBlue = arr_color.b;
 			arr_properties.from.colorAlpha = arr_color.a;
-			var arr_color = parseCSSColor(arr_new_css.color);
+			arr_color = parseCSSColor(arr_new_css.color);
 			arr_properties.to.colorRed = arr_color.r;
 			arr_properties.to.colorGreen = arr_color.g;
 			arr_properties.to.colorBlue = arr_color.b;
@@ -4500,12 +4531,12 @@ function Pulse(elm, arr_options) {
 		}
 		if (arr_cur_css.background_color != arr_new_css.background_color) {
 			
-			var arr_color = parseCSSColor(arr_cur_css.background_color);
+			arr_color = parseCSSColor(arr_cur_css.background_color);
 			arr_properties.from.backgroundColorRed = arr_color.r;
 			arr_properties.from.backgroundColorGreen = arr_color.g;
 			arr_properties.from.backgroundColorBlue = arr_color.b;
 			arr_properties.from.backgroundColorAlpha = arr_color.a;
-			var arr_color = parseCSSColor(arr_new_css.background_color);
+			arr_color = parseCSSColor(arr_new_css.background_color);
 			arr_properties.to.backgroundColorRed = arr_color.r;
 			arr_properties.to.backgroundColorGreen = arr_color.g;
 			arr_properties.to.backgroundColorBlue = arr_color.b;
@@ -4513,12 +4544,12 @@ function Pulse(elm, arr_options) {
 		}
 		if (arr_cur_css.border_color != arr_new_css.border_color) {
 			
-			var arr_color = parseCSSColor(arr_cur_css.border_color);
+			arr_color = parseCSSColor(arr_cur_css.border_color);
 			arr_properties.from.borderColorRed = arr_color.r;
 			arr_properties.from.borderColorGreen = arr_color.g;
 			arr_properties.from.borderColorBlue = arr_color.b;
 			arr_properties.from.borderColorAlpha = arr_color.a;
-			var arr_color = parseCSSColor(arr_new_css.border_color);
+			arr_color = parseCSSColor(arr_new_css.border_color);
 			arr_properties.to.borderColorRed = arr_color.r;
 			arr_properties.to.borderColorGreen = arr_color.g;
 			arr_properties.to.borderColorBlue = arr_color.b;
@@ -8717,7 +8748,7 @@ function CaptureElementImage(elm, settings) {
 					elm_img.onload = function() {
 						count_loading++;
 					};
-					elm_img.src = (window.URL || window.webkitURL).createObjectURL(blob_svg);
+					elm_img.src = URL.createObjectURL(blob_svg);
 				});
 					
 				elm_layer = elm_img;

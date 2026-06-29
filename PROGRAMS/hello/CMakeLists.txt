@@ -18,7 +18,7 @@ add_subdirectory(${PARENT_DIR}/SERVICES/web_server ${CMAKE_CURRENT_BINARY_DIR}/S
 # Include the RapidJSON header files
 include_directories(${PARENT_DIR}/LIBRARIES/rapidjson/include)
 
-find_package(Boost COMPONENTS system thread REQUIRED)
+find_package(Boost COMPONENTS thread REQUIRED)
 
 # Prepare program
 add_executable(hello program.cpp)

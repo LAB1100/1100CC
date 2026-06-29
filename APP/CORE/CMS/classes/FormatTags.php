@@ -10,31 +10,12 @@
 class FormatTags {
 	
 	protected static $arr_codes = [];
+	protected static $arr_codes_notags = [];
 	protected static $arr_codes_special = [];
-
-	public static function parse($text) {
-		
-		// Quotes
-		$text = self::formatQuotes($text);
-		
-		foreach (self::$arr_codes as $name => list($code, $return)) {
-			
-			if (is_callable($return)) {
-				$text = preg_replace_callback(
-					$code,
-					$return,
-					$text);
-			} else {
-				$text = preg_replace($code, $return, $text);
-			}
-		}
-
-		return $text;
-	}
 	
 	public static function init() {
 				
-		self::$arr_codes = [
+		self::$arr_codes = [ // Codes using [tags]
 			// [h=1]Heading[/h]
 			'heading' => [
 				'/\[h=([1-9])\](.+?)\[\/h\]/si',
@@ -206,45 +187,19 @@ class FormatTags {
 				'/\[spoiler\](.+?)\[\/spoiler\]/si',
 				'<div style="background-color: #000000; color: #000000;">\1</div>'
 			],
-		
-			// [video=youtube]cHD6_33g-Gg[/video]
-			'video_youtube' => [
-				'/\[video=youtube\]([a-z0-9_\-]{11})\[\/video\]/i', 
-				'<object class="video" type="application/x-shockwave-flash" data="//www.youtube.com/v/\1" width="550px" height="310">
-				<param name="movie" value="//www.youtube.com/v/\1" />
-				Flash Video Object
-				</object>'
-			],
 			
-			// [video=vimeo]66159123[/video]
-			'video_vimeo' => [
-				'/\[video=vimeo\]([0-9]+)\[\/video\]/i', 
-				'<iframe class="video" src="//player.vimeo.com/video/\1" width="550" height="310" frameborder="0"></iframe>'
-			],
-			
-			// [video=break]cHD633gG[/video]
-			'video_break' => [
-				'/\[video=break\]([a-z0-9=]{8,})\[\/video\]/i', 
-				'<object class="video" type="application/x-shockwave-flash" data="//embed.break.com/\1" width="550" height="310">
-				<param name="movie" value="//embed.break.com/\1" />
-				Flash Video Object
-				</object>'
-			],
-			
-			// [video=liveleak]a2b_1210390974[/video]
-			'video_liveleak' => [
-				'/\[video=liveleak\]([a-z0-9]{3}_[0-9]{10})\[\/video\]/i', 
-				'<object class="video" type="application/x-shockwave-flash" data="//www.liveleak.com/e/\1" width="550" height="310">
-				<param name="movie" value="//www.liveleak.com/e/\1" />
-				Flash Video Object
-				</object>'
-			],
-			
-			// URLs
-			'url_raw' => [
-				'/(?<=\A|[^=\]>\'"a-z0-9])((http|ftp|https|ftps|irc):\/\/(?:[-a-z0-9@:%_+~#?&\/=]|(?:\.+[-a-z0-9@:%_+~#?&\/=]))+)/i', 
+			// [code=type]Block c0d3[/code]
+			'code' => [
+				'/\[code(?:=([^\s"<>]+?))?\](.+?)\[\/code\]/si', 
 				function($arr_matches) {
-					return '<a href="'.$arr_matches[1].'" class="link-only"'.(!strpos($arr_matches[1], '//'.SERVER_NAME) ? ' target="_blank"' : '').'>'.$arr_matches[1].'</a>';
+					return '<pre><code>'.$arr_matches[2].'</code></pre>';
+				}
+			],
+			// [c]Inline c0d3[/c]
+			'c' => [
+				'/\[c\](.+?)\[\/c\]/si', 
+				function($arr_matches) {
+					return '<code>'.$arr_matches[1].'</code>';
 				}
 			],
 			
@@ -257,7 +212,17 @@ class FormatTags {
 			]
 		];
 		
-		self::$arr_codes_special = [
+		self::$arr_codes_notags = [ // Codes not using [tags]
+			// URLs
+			'url_raw' => [
+				'/(?<=\A|[^=\]>\'"a-z0-9])((http|ftp|https|ftps|irc):\/\/[\w\-_]+(?:\.[\w\-_]+)+(?:[\w\-\.,:;@?^=%&\/~+#]*[\w\-@?^=%&\/~+#])?)/i', 
+				function($arr_matches) {
+					return '<a href="'.$arr_matches[1].'" class="link-only"'.(strpos($arr_matches[1], '//'.SERVER_NAME) === false ? ' target="_blank"' : '').'>'.$arr_matches[1].'</a>'; // New window, always, except when target is main site
+				}
+			]
+		];
+		
+		self::$arr_codes_special = [ // Used for special for-purpose parsing
 			//[quote=Author]Text[/quote]
 			'quote' => [
 				'/\[quote(?:=(.+?))?\]\s*([\s\S]+?)\s*\[\/quote\]\s*/i',
@@ -275,10 +240,56 @@ class FormatTags {
 			'url_raw_all' => [
 				'/(?<=\A|[^=\]>\'"a-z0-9])((http|ftp|https|ftps|irc):\/\/[^<>\s]+)/i',
 				function($arr_matches) {
-					return '<a href="'.$arr_matches[1].'" class="link-only"'.(!strpos($arr_matches[1], '//'.SERVER_NAME) ? ' target="_blank"' : '').'>'.$arr_matches[1].'</a>';
+					return '<a href="'.$arr_matches[1].'" class="link-only"'.(strpos($arr_matches[1], '//'.SERVER_NAME) === false ? ' target="_blank"' : '').'>'.$arr_matches[1].'</a>'; // New window, always, except when target is main site
 				}
 			]
 		];
+	}
+	
+	public static function addCode($str_name, $str_regex_code, $str_regex_return, $is_tag = true) {
+		
+		if ($is_tag) {
+			self::$arr_codes[$str_name] = [$str_regex_code, $str_regex_return];
+		} else {
+			self::$arr_codes_notags[$str_name] = [$str_regex_code, $str_regex_return];
+		}
+	}
+	
+	public static function getCode($str_name) {
+		
+		$arr_code = (self::$arr_codes[$str_name] ?? self::$arr_codes_notags[$str_name] ?? self::$arr_codes_special[$str_name]);
+
+		return $arr_code;
+	}
+	
+	public static function parse($str_text) {
+		
+		$has_tags = (strpos($str_text, '[') !== false);
+		
+		if ($has_tags) {
+			
+			$str_text = self::formatQuotes($str_text); // Quotes first
+			
+			foreach (self::$arr_codes as $str_name => [$str_regex_code, $str_regex_return]) {
+				
+				if (is_callable($str_regex_return)) {
+					$str_text = preg_replace_callback($str_regex_code, $str_regex_return, $str_text);
+				} else {
+					$str_text = preg_replace($str_regex_code, $str_regex_return, $str_text);
+				}
+			}
+		}
+		
+		foreach (self::$arr_codes_notags as $str_name => [$str_regex_code, $str_regex_return]) {
+			
+			if (is_callable($str_regex_return)) {
+				$str_text = preg_replace_callback($str_regex_code, $str_regex_return, $str_text);
+			} else {
+				$str_text = preg_replace($str_regex_code, $str_regex_return, $str_text);
+			}
+		}
+
+		return $str_text;
 	}
 	
 	protected static function formatQuotes($s) {
@@ -321,33 +332,21 @@ class FormatTags {
 		return $s;
 	}
 	
-	public static function addCode($name, $code, $return) {
-		
-		self::$arr_codes[$name] = [$code, $return];
-	}
-	
-	public static function getCode($name) {
-		
-		$arr_code = (self::$arr_codes[$name] ?? self::$arr_codes_special[$name]);
-
-		return $arr_code;
-	}
-	
-	public static function addParagraphs($body) {
+	public static function addParagraphs($str_body) {
 
 		// use \n for newline on all systems
-		$body = str_replace(["\r\n", "\r"], "\n", $body); 
-		$body = str_replace('<p></p>', '', '<p>'. preg_replace("/\n{2,}/si", '</p><p>', $body).'</p>');
+		$str_body = str_replace(["\r\n", "\r"], "\n", $str_body); 
+		$str_body = str_replace('<p></p>', '', '<p>'. preg_replace("/\n{2,}/si", '</p><p>', $str_body).'</p>');
 		
-		return $body;
+		return $str_body;
 	}
 	
-	public static function extractParagraphs($body, $max_p = 2) {
+	public static function extractParagraphs($str_body, $num_max_p = 2) {
 	
-		preg_match("/^(.*?\n{2,}){0,".$max_p ."}/si", $body, $extract);
-		$body = ($extract[0] ? trim($extract[0]) : $body); // if single line return body.
+		preg_match("/^(.*?\n{2,}){0,".$num_max_p ."}/si", $str_body, $arr_extract);
+		$str_body = ($arr_extract[0] ? trim($arr_extract[0]) : $str_body); // if single line return body.
 		
-		return $body;
+		return $str_body;
 	}
 	
 	public static function strip($text) {

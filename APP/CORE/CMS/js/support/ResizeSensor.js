@@ -76,18 +76,29 @@ function ResizeSensor(elm, callback, elm_insert) {
 
 	this.element = document.createElement('div');
 	this.element.className = 'resize-sensor';
-	const str_style = 'position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; z-index: -1; visibility: hidden;';
-	const str_style_child = 'position: absolute; left: 0; top: 0; transition: 0s;';
 
-	this.element.style.cssText = str_style;
 	this.element.innerHTML =
-		'<div class="resize-sensor-expand" style="'+str_style+'">'
-			+'<div style="'+str_style_child+'"></div>'
+		'<div class="resize-sensor-expand">'
+			+'<div></div>'
 		+'</div>'
-		+'<div class="resize-sensor-shrink" style="' + str_style+'">'
-			+'<div style="'+str_style_child+' width: 200%; height: 200%"></div>'
+		+'<div class="resize-sensor-shrink">'
+			+'<div></div>'
 		+'</div>'
 	;
+	
+	const elm_expand = this.element.childNodes[0];
+	const elm_expand_child = elm_expand.childNodes[0];
+	const elm_shrink = this.element.childNodes[1];
+	const elm_shrink_child = elm_shrink.childNodes[0];
+	
+	const str_style = 'position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; z-index: -1; visibility: hidden;';
+	const str_style_child = 'position: absolute; left: 0; top: 0; transition: 0s;';
+	
+	this.element.style.cssText = str_style;
+	elm_expand.style.cssText = str_style;
+	elm_shrink.style.cssText = str_style;
+	elm_expand_child.style.cssText = str_style_child;
+	elm_shrink_child.style.cssText = str_style_child+' width: 200%; height: 200%;';
 	
 	if (elm_insert) {
 		elm.insertBefore(this.element, elm_insert);
@@ -99,10 +110,6 @@ function ResizeSensor(elm, callback, elm_insert) {
 		elm.style.position = 'relative';
 	}
 
-	const elm_expand = this.element.childNodes[0];
-	const elm_expand_child = elm_expand.childNodes[0];
-	const elm_shrink = this.element.childNodes[1];
-	
 	var is_dirty = false;
 	var frame_id = 0;
 	var num_width_new = 0;

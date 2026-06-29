@@ -23,6 +23,7 @@ class Log {
 	
 	private static $str_ip = null;
 	private static $str_ip_proxy = null;
+	private static $is_ip_proxy_trusted = null;
 	private static $bin_ip_request = null;
 	private static $bin_ip_request_block = null;
 	private static $num_request_heat = false;
@@ -164,11 +165,7 @@ class Log {
 			} else {
 				$arr_options = ($arr_options ?: []);
 			}
-			
-			if (!isset($arr_options['clear'])) {
-				$arr_options['clear'] = ['identifier' => SiteStartEnvironment::getSessionID(true)];
-			}
-			
+						
 			$JSON->message_options = $arr_options;
 			
 			if (MESSAGE !== null) {
@@ -364,28 +361,98 @@ class Log {
 	public static function getIP() {
 		
 		if (self::$str_ip === null) {
-				
+
 			$str_ip = (string)$_SERVER['REMOTE_ADDR'];
 			$str_ip_proxy = null;
 			
-			if ($_SERVER['HTTP_CLIENT_IP'] && filter_var($_SERVER['HTTP_CLIENT_IP'], FILTER_VALIDATE_IP)) {
-				$str_ip_proxy = $str_ip;
-				$str_ip = trim($_SERVER['HTTP_CLIENT_IP']);
-			} else if ($_SERVER['HTTP_X_FORWARDED_FOR']) {
-				$str_ip_proxy = $str_ip;
-				if (strpos($_SERVER['HTTP_X_FORWARDED_FOR'], ',') > 0) {
+			$has_forwarded = (!empty($_SERVER['HTTP_CLIENT_IP']) || !empty($_SERVER['HTTP_X_FORWARDED_FOR']));
+			
+			if ($has_forwarded && static::isIPProxyTrusted()) {
+			
+				if (!empty($_SERVER['HTTP_CLIENT_IP']) && filter_var($_SERVER['HTTP_CLIENT_IP'], FILTER_VALIDATE_IP)) {
+					$str_ip_proxy = $str_ip;
+					$str_ip = trim($_SERVER['HTTP_CLIENT_IP']);
+				} else if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+					$str_ip_proxy = $str_ip;
 					$arr_ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
 					$str_ip = trim($arr_ip[0]);
-				} else {
-					$str_ip = trim($_SERVER['HTTP_X_FORWARDED_FOR']);
 				}
 			}
 			
 			self::$str_ip = $str_ip;
 			self::$str_ip_proxy = $str_ip_proxy;
-		}
+        }
 					
 		return [self::$str_ip, self::$str_ip_proxy];
+	}
+
+	public static function isIPProxyTrusted() {
+		
+		if (self::$is_ip_proxy_trusted === null) {
+			
+			$str_ip = (string)$_SERVER['REMOTE_ADDR'];
+			
+			self::$is_ip_proxy_trusted = (filter_var($str_ip, FILTER_VALIDATE_IP) !== false && filter_var($str_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false); // Check for local private/reserved peer
+			
+			if (!self::$is_ip_proxy_trusted) {
+		
+				$arr_trusted = Settings::get('proxy_hosts_trusted');
+		
+				if ($arr_trusted) {
+					
+					foreach ($arr_trusted as $str_range) {
+						
+						if (static::matchIP($str_ip, $str_range)) {
+							self::$is_ip_proxy_trusted = true;
+							break;
+						}
+					}
+				}
+			}
+		}
+		
+		return self::$is_ip_proxy_trusted;
+	}
+
+	public static function matchIP($str_ip, $str_range) { // Match an IP against a single IP or CIDR block (IPv4 + IPv6)
+		
+		if (strpos($str_range, '/') === false) {
+			return ($str_ip === $str_range);
+		}
+	
+		list($str_subnet, $num_bits) = explode('/', $str_range, 2);
+		$num_bits = (int)$num_bits;
+	
+		$bin_ip = inet_pton($str_ip);
+		$bin_subnet = inet_pton($str_subnet);
+	
+		if ($bin_ip === false || $bin_subnet === false || strlen($bin_ip) !== strlen($bin_subnet)) {
+			return false; // Invalid or mismatched IPv4 vs IPv6
+		}
+	
+		$num_length = strlen($bin_ip); // 4 (IPv4) or 16 (IPv6) bytes
+	
+		if ($num_bits > ($num_length * 8)) {
+			$num_bits = $num_length * 8; // Clamp an over-long prefix
+		}
+	
+		$num_bytes = $num_bits >> 3; // Whole bytes that must match
+		$num_remainder = $num_bits & 7; // Leftover bits in the next byte
+	
+		if ($num_bytes && strncmp($bin_ip, $bin_subnet, $num_bytes) !== 0) {
+			return false;
+		}
+	
+		if ($num_remainder) {
+			
+			$int_mask = ~(0xFF >> $num_remainder) & 0xFF;
+			
+			if ((ord($bin_ip[$num_bytes]) & $int_mask) !== (ord($bin_subnet[$num_bytes]) & $int_mask)) {
+				return false;
+			}
+		}
+	
+		return true;
 	}
 	
 	public static function parseIPRequest() {

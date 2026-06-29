@@ -1,7 +1,7 @@
 
 /**
  * 1100CC - web application framework.
- * Copyright (C) 2019 LAB1100.
+ * Copyright (C) 2026 LAB1100.
  *
  * See http://lab1100.com/1100cc/release for the latest version of 1100CC and its license.
  */
@@ -11,8 +11,8 @@
 
 #include <vector>
 #include <string>
-#include <sstream>
-#include <iomanip>
+#include <chrono>
+#include <cstdio>
 
 namespace LAB1100CCShed {
 	
@@ -82,20 +82,32 @@ namespace LAB1100CCShed {
 	}
 	
 	static std::string escapeJSON(const std::string &s) {
-		
-		std::ostringstream o;
-		
-		for (auto c = s.cbegin(); c != s.cend(); c++) {
-			
-			if (*c == '"' || *c == '\\' || ('\x00' <= *c && *c <= '\x1f')) {
-				o << "\\u"
-				<< std::hex << std::setw(4) << std::setfill('0') << (int)*c;
-			} else {
-				o << *c;
+
+		std::string out;
+		out.reserve(s.size() + 2);
+
+		for (char c : s) {
+
+			switch (c) {
+				case '"':  out += "\\\""; break;
+				case '\\': out += "\\\\"; break;
+				case '\b': out += "\\b"; break;
+				case '\f': out += "\\f"; break;
+				case '\n': out += "\\n"; break;
+				case '\r': out += "\\r"; break;
+				case '\t': out += "\\t"; break;
+				default:
+					if (static_cast<unsigned char>(c) < 0x20) {
+						char buf[8];
+						std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned char>(c));
+						out += buf;
+					} else {
+						out += c;
+					}
 			}
 		}
-		
-		return o.str();
+
+		return out;
 	}
 }
 

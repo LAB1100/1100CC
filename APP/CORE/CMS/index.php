@@ -157,10 +157,20 @@
 	}
 	
 	if ($str_path_start == 'cache') {
-				
-		$cache = new FileCache($arr_path_info[2], $arr_path_info[3], implode('/', array_slice($arr_path_info, 4)));
-		$cache->cache();
-		$cache->read();
+		
+		try {
+			
+			$cache = new FileCache($arr_path_info[2], $arr_path_info[3], implode('/', array_slice($arr_path_info, 4)));
+			$cache->cache();
+			$cache->read();
+		} catch (RealTroubleThrown $e) {
+			
+			if ($e->getTroubleSuppress() != LOG_SYSTEM) {
+				error($e->getTroubleMessage(), TROUBLE_ERROR, LOG_CLIENT);
+			}
+
+			throw($e);
+		}
 		
 		exit;
 	} 
@@ -271,10 +281,6 @@
 		
 		exit;
 	}
-
-	if (!isset($_SESSION['LANDING_URL'])) {
-		$_SESSION['LANDING_URL'] = SiteStartEnvironment::getRequestURL(false);
-	}
 	
 	if ($str_path_start == 'login') {
 		
@@ -292,13 +298,16 @@
 				
 		$html_body = '<div id="cms-login">
 		
-			<form method="post" action="/login/" autocomplete="on">			
-				<label>'.getLabel('lbl_username').'</label>
-				<input name="login_user" type="text"'.(($arr_path_info[2] ?? '') == 'LOGIN_INCORRECT' ? ' class="input-error"' : '').' />
-				<label>'.getLabel('lbl_password').'</label>
-				<input name="login_password" type="password"'.(($arr_path_info[2] ?? '') == 'LOGIN_INCORRECT' ? ' class="input-error"' : '').' />
-				<menu><input type="submit" value="Login" /></menu>
-			</form>
+			<form method="post" action="/login/" autocomplete="on">'
+				.'<label>'.getLabel('lbl_username').'</label>'
+				.'<input name="login_user" type="text"'.(($arr_path_info[2] ?? '') == 'LOGIN_INCORRECT' ? ' class="input-error"' : '').' />'
+				.'<label>'.getLabel('lbl_password').'</label>'
+				.'<input name="login_password" type="password"'.(($arr_path_info[2] ?? '') == 'LOGIN_INCORRECT' ? ' class="input-error"' : '').' />'
+				.'<menu>'
+					.'<input type="hidden" name="token" value="'.strEscapeHTML(SiteStartEnvironment::getSessionToken()).'" />'
+					.'<input type="submit" value="Login" />'
+				.'</menu>'
+			.'</form>
 			
 			<div id="lab1100"><span><strong>1100CC</strong> is developed by</span><a href="https://lab1100.com" target="_blank"></a></div>
 		
@@ -333,12 +342,13 @@
 		SiteEndEnvironment::checkServerName();
 
 		$JSON->data_feedback = SiteEndEnvironment::getFeedback();
+		$JSON->token = SiteStartEnvironment::getSessionToken();
 		$JSON = Log::addToObject($JSON);
 		if (Settings::get('timing') === true) {
 			$JSON->timing = (microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
 		}
 		SiteEndEnvironment::addScript("PARSE = function() {"
-			."return JSON.parse(".value2JSON(value2JSON($JSON)).");"
+			."return JSON.parse(".value2JSON(value2JSON($JSON), JSON_DEFAULT_ENCODE & ~JSON_UNESCAPED_SLASHES).");"
 		."};");
 		
 		require('core_combine.php');
@@ -396,8 +406,7 @@
 			.'<div id="cms-header">';
 			
 				if ($str_path_start != 'login') {
-					
-					$html .= '<span id="welcome"><strong>'.getLabel('lbl_welcome').': </strong>'.$_SESSION['CUR_USER']['name'].'</span>';
+					$html .= '<span id="welcome"><strong>'.getLabel('lbl_welcome').': </strong>'.strEscapeHTML($_SESSION['CUR_USER']['name']).'</span>';
 				}
 				
 				$html .= '<div id="plate">'

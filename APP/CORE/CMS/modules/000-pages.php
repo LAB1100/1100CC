@@ -25,8 +25,12 @@ class pages extends base_module {
 			'entries' => function() {
 				
 				$arr_pages = static::getDirectoryPages(directories::getRootDirectory(), false, null, false);
+				$arr_custom_contents = cms_custom_content::getCustomContent();
 				
-				foreach ($arr_pages as $arr_page) {
+				$str_name = 'General';
+				$str_description = 'Pages and content with general information';
+				
+				foreach ($arr_pages as $page_id => $arr_page) {
 					
 					if ($arr_page['require_login'] || $arr_page['clearance']) {
 						continue;
@@ -34,7 +38,41 @@ class pages extends base_module {
 					
 					$str_location = static::getPageURL($arr_page, true);
 					
-					yield $str_location;
+					$str_title = Labels::parseTextVariables($arr_page['title']);
+					$str_html = '';
+					
+					$arr_modules = static::getPageModules($page_id);
+					
+					foreach ($arr_modules as $arr_module) {
+						
+						if ($arr_module['module'] != 'custom_content') {
+							continue;
+						}
+						
+						$custom_content_id = (int)$arr_module['var'];
+						$arr_custom_content = $arr_custom_contents[$custom_content_id];
+						
+						if (!$arr_custom_content || strlen($arr_custom_content['body']) < 2000) { // Do not include when only a tiny body of content
+							continue;
+						}
+
+						$str_html .= parseBody($arr_custom_content['body'], ['sanitise_xpaths' => ['//span[@class=\'icon\']']]);
+					}
+					
+					if ($str_html) {
+						
+						$str_html = '<h1>'.strEscapeHTML($str_title).'</h1>'.EOL_1100CC
+							.$str_html;
+					}
+					
+					yield [
+						'location' => $str_location,
+						'text' => $str_html,
+						'group' => [
+							'name' => $str_name,
+							'description' => $str_description
+						]
+					];
 				}
 			}
 		];
@@ -160,7 +198,7 @@ class pages extends base_module {
 				".($is_published !== null ? "AND p.publish = ".($is_published ? 'TRUE' : 'FALSE') : '')."
 				".($is_clearance !== null ? "AND p.clearance = ".($is_clearance ? 'TRUE' : 'FALSE'): '')."
 				".($directory_depth ? "AND d.path_length <= ".(int)$directory_depth."" : "")."
-			ORDER BY d.path_length DESC, p.sort
+			ORDER BY d.path_length, p.sort
 		");
 
 		$arr = [];
@@ -469,8 +507,8 @@ class pages extends base_module {
 			$is_directory_divided = false;
 		}
 		
-		foreach($arr as &$arr_directory) {
-			foreach($arr_directory as $page_id => &$arr_page) {
+		foreach ($arr as &$arr_directory) {
+			foreach ($arr_directory as $page_id => &$arr_page) {
 				
 				$str_name = $arr_page['name'];
 				
@@ -491,7 +529,7 @@ class pages extends base_module {
 			
 			$arr_sorted = [];
 			
-			foreach($arr_directories as $directory_id => $arr_directory) {
+			foreach ($arr_directories as $directory_id => $arr_directory) {
 				
 				if (!$arr[$directory_id]) {
 					continue;

@@ -93,24 +93,104 @@ abstract class api_io extends base_module {
 		
 	}
 	
-	/*public function getAIPluginDescription() {
+	public function translateToMCP() {
 		
-		{
-			"schema_version": "v1",
-			"name_for_model": "nodegoat_query",
-			"name_for_human": "Nodegoat Query Tool",
-			"description_for_model": "Query Nodegoat data models and objects via dynamic type IDs.",
-			"description_for_human": "Search and retrieve records from a Nodegoat instance using dynamic filters.",
-			"auth": {
-				"type": "user_http"
-			},
-			"api": {
-				"type": "openapi",
-				"url": "https://yourdomain.com/.well-known/openapi.yaml"
-			},
-			"logo_url": "https://yourdomain.com/logo.png",
-			"contact_email": "you@yourdomain.com",
-			"legal_info_url": "https://yourdomain.com/legal"
+		$str_host = Settings::get('api_mcp_service', 'host');
+		
+		if (!$str_host) {
+			
+			error(getLabel('msg_not_available'), TROUBLE_ERROR, LOG_CLIENT);
+		} else if ($str_host == 'service') {
+			
+			$arr_job = cms_nodegoat_api::checkAPIMCPService();
+			
+			if (!$arr_job) {
+				error(getLabel('msg_api_mcp_no_service'), TROUBLE_ERROR, LOG_CLIENT);
+			}
+			
+			$str_host = $arr_job['host'];
 		}
-	}*/
+		
+		$is_ai_client = SiteStartEnvironment::getRequestOutputFormat(['application/json', 'text/event-stream']);
+		$str_header_accept = ($is_ai_client ? $_SERVER['HTTP_ACCEPT'] : 'application/json, text/event-stream');
+
+		$str_endpoint = $this->getEndpointURL().'.openapi';
+		$arr_headers = ['Content-Type' => 'application/json', 'Accept' => $str_header_accept, 'X-Openapi-Url' => $str_endpoint];
+		$str_status_line = null;
+		$str_content_type = null;
+		$str_session_id = null;
+		
+		if ($is_ai_client) {
+			
+			$str_client = file_get_contents('php://input');
+			
+			if (!$str_client) {
+				$str_client = null;
+			}
+		} else { // Do a dummy request to view tools
+			
+			$str_client = value2JSON(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => null]);
+		}
+
+		if (!empty($_SERVER['HTTP_MCP_SESSION_ID'])) {
+			$arr_headers['Mcp-Session-Id'] = $_SERVER['HTTP_MCP_SESSION_ID'];
+		}
+		if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
+			$arr_headers['Authorization'] = $_SERVER['HTTP_AUTHORIZATION'];
+		}
+		
+		$arr_request_settings = [
+			'timeout' => 120,
+			'headers' => $arr_headers,
+			'post' => $str_client,
+			'hosts_trusted' => true,
+			'header_callback' => function($str_header) use (&$str_status_line, &$str_content_type, &$str_session_id) {
+				
+				if ($str_status_line === null) { // First header
+					$str_status_line = $str_header;
+				} else if (stripos($str_header, 'content-type:') === 0) {
+					$str_content_type = trim(substr($str_header, 13));
+				} elseif (stripos($str_header, 'mcp-session-id:') === 0) {
+					$str_session_id = trim(substr($str_header, 15));
+				}
+			}
+		];
+		
+		$data = new FileGet($str_host.'mcp/mcp', $arr_request_settings);
+		
+		$str_result = $data->get();
+		
+		if (!$str_result) {
+			
+			if ($data->getError()) {
+				error($data->getErrorResponse(), TROUBLE_ERROR, LOG_CLIENT);
+			}
+		} else {
+			
+			if (!$is_ai_client) { // Return dummy request
+				
+				preg_match('/^data: (.+)$/m', $str_result, $arr_match);
+				$str_result = $arr_match[1];
+				
+				Response::addHeaders('Content-Type: application/json;charset=utf-8');
+				Response::sendHeaders();
+
+				echo $str_result;
+				
+				return;
+			}
+			
+			Response::addHeaders('Content-Type: '.$str_content_type);
+		}
+		
+		Response::addHeaders($str_status_line);
+		
+		if ($str_session_id) {
+			Response::addHeaders('Mcp-Session-Id: '.$str_session_id);
+		}
+		
+		Response::sendHeaders();
+
+		echo $str_result;
+	}
 }

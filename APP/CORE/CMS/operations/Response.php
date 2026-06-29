@@ -24,7 +24,7 @@ class Response {
 	
 	private static $do_output_updates = null; // true, null, false
 	
-	private static $object = false;
+	private static $object = null;
 	
 	private static $is_buffer_sent = false;
 	private static $num_stream_sent = 0;
@@ -60,7 +60,7 @@ class Response {
 	
 	public static function getObject() {
 		
-		if (self::$object === false) {
+		if (self::$object === null) {
 			self::$object = (object)[];
 		}
 		
@@ -469,7 +469,7 @@ class Response {
 		$is_string = is_string($value);
 		
 		if (bitHasMode(self::$format, self::PARSE_PRETTY)) {
-			$value = value2JSON($value, JSON_PRETTY_PRINT);
+			$value = value2JSON($value, JSON_DEFAULT_ENCODE | JSON_PRETTY_PRINT);
 		} else {
 			$value = value2JSON($value);
 		}

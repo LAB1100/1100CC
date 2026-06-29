@@ -2,10 +2,12 @@
 
 ###
  # 1100CC - web application framework.
- # Copyright (C) 2019 LAB1100.
+ # Copyright (C) 2026 LAB1100.
  #
  # See http://lab1100.com/1100cc/release for the latest version of 1100CC and its license.
  ##
+
+PATH_SCRIPT=$(cd $(dirname ${BASH_SOURCE[0]}) && pwd) # Set working path to script's location
 
 COLOR_RED='\033[1;31m'
 COLOR_GREEN='\033[1;32m'
@@ -39,10 +41,7 @@ EOF
 
 printf '\nWelcome to the '$COLOR_RED'1100CC'$COLOR_NO' Creation Station!\n\n'
 
-# Set working path to script's location
-PATH_SCRIPT=$(cd $(dirname ${BASH_SOURCE[0]}) && pwd)
-
-cd $PATH_SCRIPT
+cd "$PATH_SCRIPT"
 
 ARR_FOLDERS=()
 
@@ -72,13 +71,13 @@ do
 	fi
 done
 
-PATH_BUILD='/tmp/1100CC/programs/build/'$FOLDER
+PATH_BUILD="/tmp/1100CC/programs/build/$FOLDER"
 
-mkdir -p $PATH_BUILD
+mkdir -p "$PATH_BUILD"
 
-cd $PATH_BUILD
+cd "$PATH_BUILD"
 
-cmake $PATH_SOURCE
+cmake "$PATH_SOURCE"
 
 make
 
@@ -90,16 +89,16 @@ if [[ $EXIT -ne 0 ]]; then
 	
 	printf '\n'$COLOR_RED'Program did not compile!'$COLOR_NO'\nExit: '$EXIT'\n'
 	
-	rm -rf $PATH_BUILD
+	rm -rf "$PATH_BUILD"
 	
 	exit
 fi
 
 make install
 
-rm -rf $PATH_BUILD
+rm -rf "$PATH_BUILD"
 
-PATH_RUN=$(dirname $PATH_SOURCE)'/RUN/'$FOLDER
+PATH_RUN="$(dirname $PATH_SOURCE)/RUN/$FOLDER"
 
 printf '\nProgram ready at: '$COLOR_GREEN$PATH_RUN$COLOR_NO'\n'
 

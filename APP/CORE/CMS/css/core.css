@@ -523,6 +523,7 @@ div.filebrowse > ul > li { display: block; margin-top: 4px; line-height: 1; font
 .hide-edit:not(.hide) + * { display: none !important; }
 .hide-edit.hide + * { }
 .hide-edit.hide + span,
+.hide-edit.hide + p,
 .hide-edit.hide + div { vertical-align: middle; cursor: pointer; }
 
 input[id^="hide-show"] { display: none; }
@@ -560,7 +561,7 @@ iframe.preview { width: 900px; height: 100%; }
 /* BODY CONTENT */
 
 .body { color: var(--text); line-height: 1.5; font-size: 1.4rem; }
-.body a, .body a:link, .body a:visited, .body a:active, .body a:hover, .body .a { text-decoration: underline; color: var(--text); }
+.body a, .body a:link, .body a:visited, .body a:active, .body a:hover, .body .a { text-decoration: underline; color: inherit; }
 .body a:hover,
 .body .a:hover { color: var(--highlight); }
 .body div > img,

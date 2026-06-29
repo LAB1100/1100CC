@@ -556,7 +556,7 @@ class cms_jobs extends base_module {
 
 					$res_check = DB::query("SELECT TRUE
 							FROM".DB::getTable('TABLE_SITE_JOBS')." j
-						WHERE j.module = '".$module."' AND j.method = '".$method."'
+						WHERE j.module = '".DBFunctions::strEscape($module)."' AND j.method = '".DBFunctions::strEscape($method)."'
 							AND j.seconds >= 0
 							AND (j.date_executed + ".DBFunctions::interval(1, 'SECOND', 'j.seconds').") < ".DBFunctions::dateTimeNow()."
 							AND j.date_executed < (SELECT date FROM ".DB::getTable('TABLE_SITE_JOBS_TIMER').")
@@ -576,7 +576,7 @@ class cms_jobs extends base_module {
 
 								$update = DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET 
 										running = TRUE
-									WHERE module = '".$module."' AND method = '".$method."'
+									WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 										AND seconds >= 0
 										AND (date_executed + ".DBFunctions::interval(1, 'SECOND', 'seconds').") < ".DBFunctions::dateTimeNow()."
 										AND date_executed < (SELECT date FROM ".DB::getTable('TABLE_SITE_JOBS_TIMER').")
@@ -641,7 +641,7 @@ class cms_jobs extends base_module {
 		$res = DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET
 				process_id = ".(int)$process_id.",
 				process_date = ".DBFunctions::dateTimeNow()."
-			WHERE module = '".$module."' AND method = '".$method."'
+			WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 		");
 				
 		return true;
@@ -662,7 +662,7 @@ class cms_jobs extends base_module {
 			
 			$update = DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET 
 					running = TRUE
-				WHERE module = '".$module."' AND method = '".$method."'
+				WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 					AND seconds >= 0
 					AND (date_executed + ".DBFunctions::interval(1, 'SECOND', 'seconds').") < ".DBFunctions::dateTimeNow()."
 					AND date_executed < (SELECT date FROM ".DB::getTable('TABLE_SITE_JOBS_TIMER').")
@@ -720,7 +720,7 @@ class cms_jobs extends base_module {
 
 			$update = DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET 
 					running = TRUE
-				WHERE module = '".$module."' AND method = '".$method."'
+				WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 			");
 
 			if ($update->getAffectedRowCount()) {
@@ -736,7 +736,7 @@ class cms_jobs extends base_module {
 					
 					$update = DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET 
 							process_date = ".DBFunctions::dateTimeNow()."
-						WHERE module = '".$module."' AND method = '".$method."'
+						WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 					");
 					
 					DB::setConnection();
@@ -773,7 +773,7 @@ class cms_jobs extends base_module {
 				date_executed = ".DBFunctions::dateTimeNow().",
 				process_id = ".(int)$process_id.",
 				process_date = ".DBFunctions::dateTimeNow()."
-			WHERE module = '".$module."' AND method = '".$method."'
+			WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 		");
 
 		DB::setConnection();
@@ -795,7 +795,7 @@ class cms_jobs extends base_module {
 					running = FALSE,
 					process_id = NULL,
 					process_date = NULL
-				WHERE module = '".$module."' AND method = '".$method."'
+				WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 			");
 			
 			DB::setConnection();
@@ -824,7 +824,7 @@ class cms_jobs extends base_module {
 		
 		DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET
 				date_executed = '".DBFunctions::str2DateTime($arr_job['date_executed']['now'], '=')."'
-			WHERE module = '".$module."' AND method = '".$method."'
+			WHERE module = '".DBFunctions::strEscape($module)."' AND method = '".DBFunctions::strEscape($method)."'
 		");
 		
 		DB::setConnection();
@@ -842,8 +842,8 @@ class cms_jobs extends base_module {
 			FROM ".DB::getTable('TABLE_SITE_JOBS')." j
 			WHERE j.running = TRUE
 				AND j.process_date < ".DBFunctions::dateTimeNow()."
-				".($module ? "AND j.module = '".$module."'" : "")."
-				".($method ? "AND j.method = '".$method."'" : "")."
+				".($module ? "AND j.module = '".DBFunctions::strEscape($module)."'" : "")."
+				".($method ? "AND j.method = '".DBFunctions::strEscape($method)."'" : "")."
 		");
 		
 		while ($arr_row = $res->fetchAssoc()) {
@@ -852,7 +852,7 @@ class cms_jobs extends base_module {
 			
 			$update = DB::query("UPDATE ".DB::getTable('TABLE_SITE_JOBS')." SET
 					process_date = ".DBFunctions::dateTimeNow()."
-				WHERE module = '".$arr_row['module']."' AND method = '".$arr_row['method']."'
+				WHERE module = '".DBFunctions::strEscape($arr_row['module'])."' AND method = '".DBFunctions::strEscape($arr_row['method'])."'
 			");
 			
 			if ($arr_row['process_id']) {
@@ -866,7 +866,7 @@ class cms_jobs extends base_module {
 							running = FALSE,
 							process_id = NULL,
 							process_date = NULL
-						WHERE module = '".$arr_row['module']."' AND method = '".$arr_row['method']."'
+						WHERE module = '".DBFunctions::strEscape($arr_row['module'])."' AND method = '".DBFunctions::strEscape($arr_row['method'])."'
 					");
 				}
 			} else {
@@ -877,7 +877,7 @@ class cms_jobs extends base_module {
 							running = FALSE,
 							process_id = NULL,
 							process_date = NULL
-						WHERE module = '".$arr_row['module']."' AND method = '".$arr_row['method']."'
+						WHERE module = '".DBFunctions::strEscape($arr_row['module'])."' AND method = '".DBFunctions::strEscape($arr_row['method'])."'
 					");
 					
 					Mediator::removeLock($arr_row['module'].$arr_row['method']);

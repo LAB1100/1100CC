@@ -158,6 +158,8 @@ class HomeLogin {
 		
 		if ($passhash !== false) {
 			
+			SiteStartEnvironment::rotateSession();
+			
 			$_SESSION['CUR_USER'] = user_groups::getUserData($arr_user['id'], true);
 			$_SESSION['USER_GROUP'] = static::$user_group;
 			$_SESSION['USER_ID'] = (int)$arr_user['id'];

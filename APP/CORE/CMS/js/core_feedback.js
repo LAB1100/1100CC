@@ -10,13 +10,23 @@ function Feedback() {
 	
 	const SELF = this;
 	
-	var arr_store = {};
-	var arr_listeners = [];
-	var do_merge = false;
-	var arr_merge = [];
+	let str_token = null;
+	let arr_store = {};
+	let arr_listeners = [];
+	let do_merge = false;
+	let arr_merge = [];
 	
 	this.CONTENT_TYPE_JSON = 'application/json; charset=utf-8';
 	this.CONTENT_TYPE_FORM = 'multipart/form-data; charset=utf-8';
+	
+	this.setSessionToken = function(str) {
+
+		str_token = str;
+	};
+	this.getSessionToken = function() {
+
+		return str_token;
+	};
 	
 	this.start = function(elm) {
 		
@@ -37,11 +47,11 @@ function Feedback() {
 		
 		if (elm.request) {
 			
-			if (elm.request.obj_request) {
-				elm.request.obj_request.abort();
+			if (elm.request.call) {
+				elm.request.call.abort();
 			}
 			
-			const elm_context = elm.request.elm_context;
+			const elm_context = elm.request.context;
 			
 			if (elm_context) {
 				
@@ -51,13 +61,7 @@ function Feedback() {
 		}
 		
 		LOADER.stop(elm);
-		
-		if (elm.messagebox_identifiers) {
-
-			MESSAGEBOX.clear({identifier: Object.values(elm.messagebox_identifiers)});
-			
-			elm.messagebox_identifiers = false;
-		}
+		SELF.clearMessageIdentifiers(elm);
 	};
 	
 	this.stopContext = function(elm_context) {
@@ -79,40 +83,35 @@ function Feedback() {
 		}
 	};
 
-	this.request = function(elm, elm_context, obj_request) {
+	this.request = function(elm, elm_context, arr_request) {
 		
 		var elm = getElement(elm);
 		var elm_context = getElement(elm_context);
 		
-		var obj_request = obj_request;
+		arr_request.context = elm; // elm_action is the context for the request itself
+		
+		elm.request = {settings: arr_request, context: elm_context, is_processed: false, call: null}; // Request setting can be re-fired (e.g. stale CSRF token retry)
 		
 		if (do_merge) {
 			
-			const num_length = arr_merge.push(obj_request);
+			const num_length = arr_merge.push(arr_request);
 			
 			if (num_length > 1) { // No need for loader other that the first (master element) request
 				LOADER.stop(elm);
 			}
 		} else {
 			
-			if (obj_request.xhr) { // Fully custom, already processed (e.g. already has feedback included)
-				
-				obj_request.xhr.open('POST', obj_request.url, true);
-				obj_request.xhr.send((obj_request.data ? obj_request.data : null));
-				
-				obj_request.abort = function() { obj_request.xhr.abort(); };
+			let call = null;
+			
+			if (arr_request.call_xhr) { // Handle custom request; already processed (e.g. already has feedback included)
+				call = doRequestNative(arr_request);
 			} else {
-			
-				if (obj_request.includeFeedback == null) {
-					obj_request.includeFeedback = true;
-				}
-			
-				obj_request = $.ajax(parseRequest(obj_request));
+				call = doRequest(arr_request);
 			}
+			
+			elm.request.call = call;
 		}
-		
-		elm.request = {obj_request: obj_request, elm_context: elm_context};
-		
+
 		if (elm_context) {
 			
 			if (!elm_context.arr_requests) {
@@ -123,6 +122,15 @@ function Feedback() {
 				elm_context.arr_requests.push(elm);
 			}
 		}
+	};
+	
+	this.callRequest = function(arr_request) {
+		
+		if (arr_request.call_xhr) {
+			return doRequestNative(arr_request);
+		}
+		
+		return doRequest(arr_request);
 	}
 
 	this.mergeRequests = function(do_so) {
@@ -167,13 +175,13 @@ function Feedback() {
 			}
 		};
 
-		const obj_request_merged = {
+		const arr_request_merged = {
 			type: arr_request_master.type,
 			contentType: arr_request_master.contentType,
 			dataType: arr_request_master.dataType,
 			url: arr_request_master.url,
 			data: arr_data,
-			includeFeedback: (arr_request_master.includeFeedback != null ? arr_request_master.includeFeedback : true),
+			includeFeedback: arr_request_master.includeFeedback,
 			processData: (arr_request_master.processData != null ? arr_request_master.processData : false),
 			context: arr_request_master.context,
 			async: (arr_request_master.async != null ? arr_request_master.async : true),
@@ -210,8 +218,12 @@ function Feedback() {
 				}
 			}
 		};
+
+		const call = doRequest(arr_request_merged);
 		
-		$.ajax(parseRequest(obj_request_merged));
+		const elm_action = getElement(arr_request_master.context);
+		elm_action.request.settings = arr_request_merged; // Update settings for master element to merged settings
+		elm_action.request.call = call;
 	};
 	
 	this.getRequestElementName = function(str) {
@@ -235,36 +247,90 @@ function Feedback() {
 		return str_new;
 	};
 	
-	var parseRequest = function(obj_request) {
+	var doRequest = function(arr_request) {
+		
+		const elm_action = getElement(arr_request.context);
+		
+		if (elm_action.request.is_processed) {
+			return $.ajax(arr_request);
+		}
+		
+		// Handle feedback
+		
+		const do_feedback = (arr_request.includeFeedback == true || arr_request.includeFeedback == null);
+		delete arr_request.includeFeedback;
 
-		if (obj_request.contentType == FEEDBACK.CONTENT_TYPE_JSON) {
+		if (arr_request.contentType == FEEDBACK.CONTENT_TYPE_JSON) {
 			
-			if (obj_request.includeFeedback) {
-				obj_request.data.feedback = SELF.getFeedback();
+			if (do_feedback) {
+				arr_request.data.feedback = SELF.getFeedback();
 			}
 			
-			obj_request.data = JSON.stringify(obj_request.data);
-		} else if (obj_request.contentType == FEEDBACK.CONTENT_TYPE_FORM) {
+			arr_request.data = JSON.stringify(arr_request.data);
+		} else if (arr_request.contentType == FEEDBACK.CONTENT_TYPE_FORM) {
 			
-			if (obj_request.includeFeedback) {
+			if (do_feedback) {
 				
 				// Append to JSON in FormData
 				
 				let arr_json = {};
-				if (obj_request.data.has('json')) {
-					arr_json = JSON.parse(obj_request.data.get('json'));
+				if (arr_request.data.has('json')) {
+					arr_json = JSON.parse(arr_request.data.get('json'));
 				}
 				arr_json.feedback = SELF.getFeedback();
 				
-				obj_request.data.set('json', JSON.stringify(arr_json));
+				arr_request.data.set('json', JSON.stringify(arr_json));
 			}
 			
-			obj_request.contentType = false; // Let the system determine the contentType dynamically
+			arr_request.contentType = false; // Let the system determine the contentType dynamically
+		}
+
+		// Handle headers
+		
+		const func_beforesend = arr_request.beforeSend;
+
+		arr_request.beforeSend = function(xhr, settings) {
+			
+			if (func_beforesend != null) {
+				
+				const result = func_beforesend.call(this, xhr, settings); // Call original beforeSend, keeping calling context (this)
+
+				if (result === false) { // Original beforeSend calls for abort 
+					return false;
+				}
+			}
+
+			if (FEEDBACK.getSessionToken()) {
+				xhr.setRequestHeader('1100CC-Token', FEEDBACK.getSessionToken());
+			}
+			xhr.setRequestHeader('1100CC-Status', '1');
+		};
+
+		elm_action.request.is_processed = true; // Update request state on context element (elm_action)
+
+		return $.ajax(arr_request);
+	};
+	
+	var doRequestNative = function(arr_request) {
+		
+		const elm_action = getElement(arr_request.context);
+		
+		const call = arr_request;
+		call.xhr = arr_request.call_xhr();
+		
+		call.xhr.open('POST', arr_request.url, true);
+		
+		if (FEEDBACK.getSessionToken()) {
+			call.xhr.setRequestHeader('1100CC-Token', FEEDBACK.getSessionToken());
 		}
 		
-		delete obj_request.includeFeedback;
+		call.xhr.send((call.data ? call.data : null));
 		
-		return obj_request;
+		call.abort = function() { call.xhr.abort(); }; // Add top-level abort handler
+		
+		elm_action.request.is_processed = true;
+		
+		return call;
 	};
 	
 	this.check = function(elm, json, callback) {
@@ -277,21 +343,34 @@ function Feedback() {
 			return false;
 		}
 		
-		if (json.timing) {
+		if (json.token !== undefined) {
+			
+			SELF.setSessionToken(json.token);
+			
+			if (json.retry_request && elm.request && !elm.request.token_retried) {
+
+				elm.request.token_retried = true; // Retry once; a repeat failure falls through to the normal alert.
+				FEEDBACK.callRequest(elm.request.settings);
+				
+				return false;
+			}
+		}
+		
+		if (json.timing !== undefined) {
 			console.log('1100CC server-side execution time: '+json.timing+' seconds.');
 		}
 		
-		const message = json.message;
-		const message_type = json.message_type;
+		const str_message = json.message;
+		const str_message_type = json.message_type;
 		const arr_message_options = (json.message_options ? json.message_options : {});
-		arr_message_options.duration = (arr_message_options.duration !== undefined ? arr_message_options.duration : (message_type == 'status' ? 3000 : 5000));
+		arr_message_options.duration = (arr_message_options.duration !== undefined ? arr_message_options.duration : (str_message_type == 'status' ? 3000 : 5000));
 		arr_message_options.identifier = (arr_message_options.identifier !== undefined ? arr_message_options.identifier : false);
 
 		if (json.location) {
 			
 			if (json.location.reload) {
 				
-				LOCATION.reload(json.location.real, (message ? arr_message_options.duration : false));
+				LOCATION.reload(json.location.real, (str_message ? arr_message_options.duration : false));
 			} else {
 				
 				if (json.location.replace) {
@@ -304,40 +383,37 @@ function Feedback() {
 			}
 			
 			if (json.location.open) {
-					
 				LOCATION.open(json.location.open);
 			}
 		}
 		
 		// Messages
 		
-		MESSAGEBOX.checkSystem(json.system_message);
+		const is_update = (str_message_type == 'status' ? true : false); // End of request or an update
 		
-		if (arr_message_options.clear) {
-			MESSAGEBOX.clear(arr_message_options.clear);
-		}
-		
-		if (message_type == 'status') { // Indication there could be a longer running process: show the loader as soon as possible
-			LOADER.show(elm);
+		if (is_update) {
+			LOADER.show(elm); // Status update, show the loader immediately/no delay
 		} else {
 			LOADER.stop(elm);
 		}
 		
-		if (message) {
-			
-			MESSAGEBOX.add({message: message, type: message_type, method: 'append', duration: arr_message_options.duration, persist: arr_message_options.persist, identifier: arr_message_options.identifier});
-			
-			if (arr_message_options.identifier) {
-				
-				if (!elm.messagebox_identifiers) {
-					elm.messagebox_identifiers = {};
-				}
-				
-				elm.messagebox_identifiers[arr_message_options.identifier] = arr_message_options.identifier;
-			}
+		MESSAGEBOX.checkSystem(json.system_message);
+		
+		if (arr_message_options.clear) {
+			MESSAGEBOX.clear(arr_message_options.clear); // Clear messages explicitly
 		}
 		
-		if (LOCATION.hasChanged() || message_type == 'alert') {
+		if (!is_update) {
+			SELF.clearMessageIdentifiers(elm); // Clear messages automatically as the whole request has ended
+		}
+		
+		if (str_message) {
+			
+			MESSAGEBOX.add({message: str_message, type: str_message_type, method: 'append', duration: arr_message_options.duration, persist: arr_message_options.persist, identifier: arr_message_options.identifier});
+			SELF.addMessageIdentifier(elm, arr_message_options.identifier);
+		}
+		
+		if (LOCATION.hasChanged() || str_message_type == 'alert') {
 			
 			SCRIPTER.triggerEvent(elm, 'ajaxerror');
 			return false;
@@ -354,11 +430,7 @@ function Feedback() {
 			}
 		}
 		
-		if (json.validate) {
-			json.validate = loopJSONFunctionEval(json.validate);
-		}
-		
-		if (message_type == 'status') {
+		if (is_update) {
 			return true;
 		}
 		
@@ -368,6 +440,34 @@ function Feedback() {
 			return true;
 		}
 	};
+	
+	this.addMessageIdentifier = function(elm, str_identifier) {
+		
+		if (!str_identifier) {
+			return;
+		}
+		
+		var elm = getElement(elm);
+
+		if (elm.messagebox_identifiers == null) {
+			elm.messagebox_identifiers = {};
+		}
+				
+		elm.messagebox_identifiers[str_identifier] = str_identifier;
+	};
+	
+	this.clearMessageIdentifiers = function(elm) {
+		
+		var elm = getElement(elm);
+		
+		if (elm.messagebox_identifiers == null) {
+			return;
+		}
+
+		MESSAGEBOX.clear({identifier: Object.values(elm.messagebox_identifiers)});
+		
+		elm.messagebox_identifiers = null;
+	}
 	
 	this.listen = function(call, key) {
 		
@@ -511,10 +611,15 @@ function Feedback() {
 	};	
 	
 	this.addValidatorMethod = function(identifier, func) {
-			
+		
 		$.validator.addMethod(identifier, func);
 	};
 	
+	this.runValidatorMethod = function(identifier, context, elm, value) {
+		
+		return $.validator.methods[identifier].call(context, (value == undefined ? '' : value), elm);
+	};
+
 	initValidator();
 }
 var FEEDBACK = new Feedback();
@@ -1104,9 +1209,6 @@ function ProcessResponse(elm, xhr_use) {
 		const process_response = new ProcessResponse(settings.context, xhr);
 		
 		process_response.checkError(exception);
-	}).ajaxSend(function(e, xhr, settings) {
-		
-		xhr.setRequestHeader('1100CC-Status', '1');
 	});
 	    
     const orgXHR = $.ajaxSettings.xhr;

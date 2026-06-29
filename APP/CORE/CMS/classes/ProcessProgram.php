@@ -11,6 +11,8 @@ class ProcessProgram extends Process {
 	
 	protected $process;
 	protected $exitcode;
+	protected $arr_environment;
+	protected $str_path_working;
 	
 	protected $stdin;
 	protected $stdout;
@@ -24,6 +26,14 @@ class ProcessProgram extends Process {
 	protected $eol = EOL_1100CC;
 	
 	const SIZE_BUFFER_MAX = 8092;
+	
+	public function __construct($str_command = null, $str_user_host = null, $arr = [], $str_path = null) {
+		
+		$this->arr_environment = $arr;
+		$this->str_path_working = $str_path;
+		
+		parent::__construct($str_command, $str_user_host);
+	}
     
 	protected function open() {
 
@@ -33,9 +43,49 @@ class ProcessProgram extends Process {
 			2 => ['pipe', 'w'] // stderr
 		];
 
-		$arr_env = [];
+		if ($this->str_user_host) {
 
-		$this->process = proc_open('exec '.$this->command, $arr_descriptors, $arr_pipes, Settings::get('path_temporary'), $arr_env); // Put exec before the command to have more control over process termination
+			$str_environment = ''; // Build inline env assignments (KEY=val) SSH doesn't normally forward env
+			
+			if ($this->arr_environment) {
+				
+				foreach ($this->arr_environment as $k => $v) {
+					$str_environment .= $k.'='.escapeshellarg($v).' ';
+				}
+			}
+			
+			$str_path_ssh = DIR_SAFE_SITE;
+			if (!isPath(DIR_SAFE_SITE.$this->str_user_host.'.key')) {
+				$str_path_ssh = DIR_SAFE_SITE.'../';
+			}
+			
+			if (!isPath($str_path_ssh.$this->str_user_host.'.key')) {
+				error('msg_missing_information');
+			}
+
+			$this->process = proc_open([ // Keep ssh arguments in array form: means no local shell = single remote parse, single escape. String form would double-parse.
+				'ssh',
+				'-T', // No PTY, keep stdout clean (no \r\n, no escapes)
+				'-i', $str_path_ssh.$this->str_user_host.'.key',
+				'-o', 'UserKnownHostsFile='.$str_path_ssh.'known_hosts',
+				'-o', 'BatchMode=yes', // Fail fast instead of prompting
+				'-o', 'ServerAliveInterval=30',
+				'-o', 'ServerAliveCountMax=3',
+				// Optional multiplexing when many instances are launching
+				// '-o', 'ControlMaster=auto',
+				// '-o', 'ControlPath=/tmp/ssh-%C',
+				// '-o', 'ControlPersist=10m',
+				$this->str_user_host,
+				$str_environment.'exec '.$this->str_command
+			], $arr_descriptors, $arr_pipes, null, null);
+		} else {
+			
+			if (!$this->str_path_working) {
+				$this->str_path_working = Settings::get('path_temporary');
+			}
+			
+			$this->process = proc_open('exec '.$this->str_command, $arr_descriptors, $arr_pipes, $this->str_path_working, $this->arr_environment); // Put exec before the command to have more control over process termination
+		}
 		
 		if (!$this->process) {
 			return false;

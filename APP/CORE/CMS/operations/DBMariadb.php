@@ -20,6 +20,38 @@ class DB extends \DBBase\Mysql\DB {
 
 class DBFunctions extends \DBBase\Mysql\DBFunctions {
 	
+	public static function onConflict($key, $arr_values, $sql_other = false, $do_values_alias = false) {
+		
+		$sql = 'ON DUPLICATE KEY UPDATE';
+		$sql_affix = '';
+		
+		if (!$arr_values && !$sql_other) {
+			
+			$arr_key = explode(',', $key);
+			
+			$sql_affix = ' '.$arr_key[0].' = VALUE('.$arr_key[0].')'; // Select the first field of the key constraint and dummy-update that one
+		} else {
+		
+			if ($arr_values) {
+				
+				foreach ($arr_values as &$value) {
+					$value = $value.' = VALUE('.$value.')';
+				}
+				
+				$sql_affix .= ' '.implode(',', $arr_values);
+			}
+			
+			if ($sql_other) {
+				
+				$sql_other = preg_replace_callback('/\[(.*?)\]/', fn($arr_matches) => 'VALUE('.$arr_matches[1].')', $sql_other); // [fieldname]
+				
+				$sql_affix .= ($sql_affix ? ',' : '').' '.$sql_other;
+			}
+		}
+		
+		return $sql.$sql_affix;
+	}
+	
 	public static function searchRegularExpression($sql_field, $sql_expression, $str_flags = false) {
 		
 		$sql_field = static::sqlFieldLiteral($sql_field);

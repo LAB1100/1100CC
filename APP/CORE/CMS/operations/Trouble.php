@@ -105,14 +105,14 @@ class Trouble {
 	
 	public static function create($str_message = '', $mode_code = TROUBLE_ERROR, $mode_suppress = LOG_BOTH, $str_debug = null, $exception = null) {
 		
+		$class = (self::$arr_trouble[$mode_code][2] ?? 'RealTrouble');
+		
 		$str_message = ($str_message ?? '');
 		$mode_code = ($mode_suppress ? $mode_code + ($mode_suppress * 1000) : $mode_code); // Combine suppression parameter with error code
 
 		if ($str_debug) {
 			$str_message = $str_message.PHP_EOL.self::strMessageSeparator().PHP_EOL.$str_debug;
 		}
-		
-		$class = (self::$arr_trouble[$mode_code][2] ?? 'RealTrouble');
 		
 		return new $class($str_message, $mode_code, $exception);
 	}

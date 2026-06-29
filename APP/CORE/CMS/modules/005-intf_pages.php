@@ -155,6 +155,17 @@ class intf_pages extends pages {
 	public static function js() {
 	
 		$return = "SCRIPTER.static('#mod-intf_pages', function(elm_scripter) {
+		
+					FEEDBACK.addValidatorMethod('required_master_page', function(value, elm) {
+						const elm_fom = $(elm).closest('form');
+						let is_required = null;
+						if (!elm_fom.find('[name=\"url\"]').val()) {
+							is_required = !elm_fom.find('[name=\"master_page\"]').val() && !elm_fom.find('[name=\"template_select\"]:checked').val();
+						} else {
+							is_required = false;
+						}
+						return (value || !is_required);
+					});
 
 					elm_scripter.on('change', 'select[name=parent]', function() {
 						var cur = $(this);
@@ -624,21 +635,9 @@ class intf_pages extends pages {
 				$this->html .= '<input name="html_modules" type="hidden" value="" />
 			</form>';
 			
-			$this->validate = ['title' => 'required', 'directory' => 'required',
-				'master_page' => ['required' => 'function() {'.
-					'if (!$(\'[name="url"]\').val()) {'.
-						'return $(\'[name="template_select"]:selected\').val() < 1'.
-					'} else {'.
-						'return false;'.
-					'}}'
-				],
-				'template_select' => ['required' => 'function() {'.
-					'if (!$(\'[name="url"]\').val()) {'.
-						'return $(\'[name="master_page"]\').val() < 1'.
-					'} else {'.
-						'return false;'.
-					'}}'
-				]
+			$this->validate = ['title' => 'required',
+				'directory' => 'required',
+				'master_page' => 'required_master_page'
 			];
 		}
 		

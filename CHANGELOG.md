@@ -88,4 +88,11 @@ Initial release.
 * Database SQL: Increased database agnosticity, 'hot-swappable' support for MySQL/MariaDB/PostgreSQL. Full control over primary, secondary (optionally asynchronous), and transactional connections.
 * Various fixes, modernisation, and overall streamlining.
 
+## VERSION 10.10
+
+* API-MCP: A first/initial implementation for the API to be able to host and communicate as an MCP.
+* Programs: Implemented a 1100CC-Docker proxy that enables 1100CC to spawn and own (start/stop/listen) Docker containers. This is helpful to implement complex functionalities while managing the required software bloat externally.
+* LLMs: Extended class GenerateSitemap to include support for the 'llms.txt' principle, in addition to the existing 'robots.txt'. When generating a new sitemap, any relevant content for AI agents/LLMs is now seamlessly published and accessible through //domain/llms.txt.
+* Various fixes, modernisation, and overall streamlining.
+
 ## VERSION x.x

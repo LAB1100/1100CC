@@ -9,16 +9,23 @@
 
 class Process {
 	
-	protected $command;
+	protected $str_command;
+	protected $str_user_host;
 	protected $pid;
 
-	public function __construct($cl = false) {
+	public function __construct($arr_command = null, $str_user_host = null) {
 		
-		if ($cl == false) {
+		if ($arr_command == null) {
 			return;
 		}
-			
-		$this->command = $cl;
+		
+		if (is_string($arr_command)) { // Only when command is escaped properly!
+			$this->str_command = $arr_command;
+		} else {
+			$this->str_command = arr2String(arrParseRecursive($arr_command, 'escapeshellarg'), ' ');
+		}
+		
+		$this->str_user_host = $str_user_host;
 		
 		$this->open();
 	}
@@ -32,8 +39,8 @@ class Process {
 		* Return process ID by shell ($!)
 		*/
 		
-		$command = 'nohup '.$this->command.' > /dev/null 2>&1 & echo $!';
-		exec($command, $op);
+		$str_command = 'nohup '.$this->str_command.' > /dev/null 2>&1 & echo $!';
+		exec($str_command, $op);
 		
 		$this->setPID((int)$op[0]);
 	}
@@ -50,9 +57,9 @@ class Process {
 
 	public function status() {
 		
-		$command = 'ps -p '.$this->pid;
+		$str_command = 'ps -p '.$this->pid;
 		
-		exec($command, $op);
+		exec($str_command, $op);
 		
 		if (!isset($op[1])) {
 			return false;
@@ -63,7 +70,7 @@ class Process {
 
 	public function start() {
 		
-		if ($this->command != '') {
+		if ($this->str_command != '') {
 			$this->open();
 		} else {
 			return true;
@@ -72,8 +79,8 @@ class Process {
 
 	public function close() {
 		
-		$command = 'kill '.$this->pid;
-		exec($command);
+		$str_command = 'kill '.$this->pid;
+		exec($str_command);
 		
 		if ($this->status() == false) {
 			return true;

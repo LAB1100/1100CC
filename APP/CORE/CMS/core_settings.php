@@ -126,7 +126,7 @@
 	// Applied settings
 	
 	if (!isset($_SERVER['SERVER_SCHEME'])) { // Custom environment variable
-		$_SERVER['SERVER_SCHEME'] = (!empty($_SERVER['HTTPS']) || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) == 'https') ? URI_SCHEME_HTTPS : URI_SCHEME_HTTP);
+		$_SERVER['SERVER_SCHEME'] = (!empty($_SERVER['HTTPS']) || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) == 'https' && Log::isIPProxyTrusted()) ? URI_SCHEME_HTTPS : URI_SCHEME_HTTP);
 	}
 	define('SERVER_SCHEME', $_SERVER['SERVER_SCHEME']);
 	

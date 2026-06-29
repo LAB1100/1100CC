@@ -23,8 +23,8 @@ class EnucleateMedia {
 	protected $height = false;
 	
 	protected $is_external = false;
-	protected $use_cache = true;
-	protected $num_cache_width = 800;
+	protected $do_resize = null;
+	protected $arr_resize = ['width' => 800];
 	
 	public function __construct($str_path_file, $str_path_system = '', $str_path_enucleate = null) {
 	
@@ -56,17 +56,17 @@ class EnucleateMedia {
 		return $this->is_external;
 	}
 	
-	public function setSizing($width, $height, $use_cache = null) {
+	public function setSizing($width, $height, $arr_resize = null) {
 		
 		$this->width = $width;
 		$this->height = $height;
 		
-		if ($use_cache !== null) {
+		if ($arr_resize !== null) {
 			
-			$this->use_cache = (bool)$use_cache;
+			$this->do_resize = (bool)$arr_resize;
 			
-			if (is_numeric($use_cache)) {
-				$this->num_cache_width = $use_cache;
+			if (is_array($arr_resize)) {
+				$this->arr_resize = $arr_resize;
 			}
 		}
 	}
@@ -100,32 +100,55 @@ class EnucleateMedia {
 		if ($mode == EnucleateMedia::VIEW_URL) {
 			
 			$str_return = $this->str_path_enucleate.$this->str_path_file;
-		} else if ($mode == EnucleateMedia::VIEW_DATA_URL) {
+		} else if ($mode == EnucleateMedia::VIEW_DATA_URL || $mode == EnucleateMedia::VIEW_DATA_BASE64) {
 			
-			if (!$this->is_external) {
-				$str_return = $this->str_path_system.$this->str_path_file;
+			if ($this->is_external) {
+				$str_path = $this->str_path_file;
 			} else {
-				$str_return = read($this->str_path_file);
+				$str_path = $this->str_path_system.$this->str_path_file;
 			}
 			
-			$str_return = FileStore::getDataURL($str_return);
-		} else if ($mode == EnucleateMedia::VIEW_DATA_BASE64) {
-			
-			if (!$this->is_external) {
-				$str_return = read($this->str_path_system.$this->str_path_file);
+			if ($this->do_resize && !$this->is_external) {
+				
+				$arr_settings = Settings::get('cache_image');
+				$str_file_type = ($this->arr_resize['type'] ?? ($arr_settings['type'] ?? 'png'));
+				$mode_quality = ($this->arr_resize['quality'] ?? ($arr_settings['quality'] ?? ImageResize::IMAGE_QUALITY_NORMAL));
+				
+				$resize = new ImageResize();
+				$resize->setOutput($mode_quality);
+				$str_return = $resize->resize($str_path, $str_file_type, ($this->width ?: $this->arr_resize['width']), ($this->height ?: $this->arr_resize['height']));
+				
+				if ($mode == EnucleateMedia::VIEW_DATA_URL) {
+					$str_return = FileStore::getDataURL($str_return, FileStore::getExtensionMIMEType($str_file_type));
+				} else {
+					$str_return = base64_encode($str_return);
+				}
 			} else {
-				$str_return = read($this->str_path_file);
+				
+				if ($mode == EnucleateMedia::VIEW_DATA_URL) {
+					
+					if ($this->is_external) {
+						$str_return = read($str_path);
+					} else {
+						$str_return = $str_path;
+					}
+					
+					$str_return = FileStore::getDataURL($str_return);
+				} else {
+					
+					$str_return = read($str_path);
+					
+					$str_return = base64_encode($str_return);
+				}
 			}
-			
-			$str_return = base64_encode($str_return);
 		} else {
 			
 			$str_extension = '';
 			
-			if (!$this->is_external) {
-				$str_extension = FileStore::getExtension($this->str_path_system.$this->str_path_file);
-			} else {
+			if ($this->is_external) {
 				$str_extension = FileStore::getFilenameExtension($this->str_path_file);
+			} else {
+				$str_extension = FileStore::getExtension($this->str_path_system.$this->str_path_file);
 			}
 
 			switch ($str_extension) {
@@ -150,8 +173,8 @@ class EnucleateMedia {
 							$str_html_class = ' class="enlarge"';
 						}
 						
-						if ($this->use_cache && $str_extension != 'svg') {
-							$str_return = '<img'.$str_html_class.$str_html_width.$str_html_height.' src="'.SiteStartEnvironment::getCacheURL('img', [($this->width ?: $this->num_cache_width), ($this->height ?: false)], $this->str_path_enucleate.$this->str_path_file).'" />';
+						if (($this->do_resize === null || $this->do_resize) && $str_extension != 'svg') {
+							$str_return = '<img'.$str_html_class.$str_html_width.$str_html_height.' src="'.SiteStartEnvironment::getCacheURL('img', [($this->width ?: $this->arr_resize['width']), ($this->height ?: $this->arr_resize['height'])], $this->str_path_enucleate.$this->str_path_file).'" />';
 						} else {
 							$str_return = '<img'.$str_html_class.$str_html_width.$str_html_height.' src="'.$this->str_path_enucleate.$this->str_path_file.'" />';
 						}

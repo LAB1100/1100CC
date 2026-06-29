@@ -100,8 +100,8 @@ class messaging extends base_module {
 			if ($arr_conversation_set['participants']) {
 				$is_owner = $arr_conversation_set['participants'][$_SESSION['USER_ID']]['is_owner'];
 						
-				foreach ($arr_conversation_set['participants'] as $key => $value) {
-					$arr_participants_selected[$key] = $value['name'].(strtotime($value['date_last_seen']) ? '<span title="'.getLabel('inf_last_activity').'"> ('.date('d-m H:i', strtotime($value['date_last_seen'])).')</span>' : '');
+				foreach ($arr_conversation_set['participants'] as $key => $arr_participant) {
+					$arr_participants_selected[$key] = $arr_participant['name'].($arr_participant['date_last_seen'] ? '<span title="'.getLabel('inf_last_activity').'"> ('.date('d-m H:i', strtotime($arr_participant['date_last_seen'])).')</span>' : '');
 				}
 				unset($arr_participants_selected[0], $arr_participants_selected[$_SESSION['USER_ID']]); // Remove CMS and own name
 			}
@@ -112,7 +112,7 @@ class messaging extends base_module {
 			$str_participants = cms_general::createMultiSelect('participants', 'y:messaging:lookup_user-'.(int)$conversation_id, $arr_participants_selected);
 		} else {
 			$str_subject = '<span>'.strEscapeHTML($arr_conversation_set['details']['subject']).'</span>';
-			$str_participants = implode(", ", $arr_participants_selected);
+			$str_participants = implode(', ', $arr_participants_selected);
 		}
 	
 		$return = '<form class="conversation" id="f:messaging:'.($conversation_id ? 'update-'.$conversation_id : 'insert-0').'">

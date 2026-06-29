@@ -70,7 +70,18 @@ class cms_messaging extends base_module {
 	public static function js() {
 	
 		$return = "SCRIPTER.dynamic('#frm-messaging', function(elm_scripter) {
-
+		
+			FEEDBACK.addValidatorMethod('required_participants', function(value, elm) {
+				
+				const has_value = FEEDBACK.runValidatorMethod('required_autocomplete', this, elm);
+				const elm_message_type = $(elm).closest('form').find('[name=message_type]');
+				
+				return (has_value && (!elm_message_type.length || elm_message_type.filter(':checked').val() == 'personal'));
+			});
+			FEEDBACK.addValidatorMethod('required_participant_user_groups', function(value, elm) {
+				return (value && ($(elm).closest('form').find('[name=message_type]:checked').val() == 'system'));
+			});
+			
 			elm_scripter.on('scripter', function() {
 				elm_scripter.find('[name=message_type]').trigger('change');
 			}).on('change', '[name=message_type]', function() {
@@ -156,10 +167,11 @@ class cms_messaging extends base_module {
 							if ($mode == 'update') {
 								
 								foreach ($arr_conversation_set['messages'] as $key => $value) {
+									
 									$this->html .= '<li'.(!$value['message_user_id'] ? ' class="own"' : '').'>
-													<cite><span>'.strEscapeHTML($value['message_user_name']).'</span><span>'.date('d-m-Y H:i', strtotime($value['message_date'])).'</span></cite>
-													<div>'.parseBody($value['message_body']).'</div>
-												</li>';
+										<cite><span>'.strEscapeHTML($value['message_user_name']).'</span><span>'.date('d-m-Y H:i', strtotime($value['message_date'])).'</span></cite>
+										<div>'.parseBody($value['message_body']).'</div>
+									</li>';
 								}
 							}
 			
@@ -176,12 +188,8 @@ class cms_messaging extends base_module {
 			$this->validate = [
 				'subject' => 'required',
 				'body' => ['required' => ($mode == 'insert')],
-				'participants' => ['required' => "function(elm) {
-					return ($('#frm-messaging [name=message_type]:checked').val() == 'personal');
-				}"],
-				'participant_user_groups' => ['required' => "function(elm) {
-					return ($('#frm-messaging [name=message_type]:checked').val() == 'system');
-				}"]
+				'participants' => 'required_participants',
+				'participant_user_groups' => 'required_participant_user_groups'
 			];
 		}
 		

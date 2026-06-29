@@ -22,26 +22,56 @@ class FileStore {
 		'image/png' => 'png',
 		'image/gif' => 'gif',
 		'image/webp' => 'webp',
+		'image/avif' => 'avif',
 		'image/bmp' => 'bmp',
+		'image/tiff' => 'tiff',
 		'image/x-icon' => 'icon',
 		'image/svg+xml' => 'svg',
 		'text/csv' => 'csv',
 		'text/xml' => 'xml',
+		'application/xml' => 'xml',
 		'application/pdf' => 'pdf',
 		'application/zip' => 'zip',
+		'application/gzip' => 'gz',
+		'application/x-tar' => 'tar',
+		'application/x-7z-compressed' => '7z',
 		'application/json' => 'json',
 		'application/yaml' => 'yaml',
+		'application/rtf' => 'rtf',
+		'application/msword' => 'doc',
+		'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+		'application/vnd.ms-excel' => 'xls',
+		'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+		'application/vnd.ms-powerpoint' => 'ppt',
+		'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
+		'application/vnd.oasis.opendocument.text' => 'odt',
+		'application/vnd.oasis.opendocument.spreadsheet' => 'ods',
+		'application/vnd.oasis.opendocument.presentation' => 'odp',
 		'application/javascript' => 'js',
 		'text/plain' => 'txt',
 		'text/css' => 'css',
+		'text/markdown' => 'md',
 		'audio/mpeg' => 'mp3',
 		'audio/ogg' => 'oga',
+		'audio/wav' => 'wav',
+		'audio/flac' => 'flac',
 		'audio/webm' => 'weba',
 		'video/mp4' => 'mp4',
-		'video/ogv' => 'ogv',
+		'video/quicktime' => 'mov',
+		'video/ogg' => 'ogv',
 		'video/webm' => 'webm'
 	];
-	protected static $arr_disallowed_extensions = ['php', 'ini', 'py', 'dll', 'exe', 'html', 'htm', 'sh'];
+	protected static $arr_mime_types_ambiguous = [ // Content types too generic to trust over the filename (text blobs, opaque binaries, zip containers like docx/xlsx/odt)
+		'text/plain', 'application/octet-stream', 'application/x-empty', 'inode/x-empty', 'application/zip'
+	];
+	protected static $arr_allowed_extensions = [
+		'jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'tiff', 'icon', 'svg',
+		'pdf', 'txt', 'csv', 'xml', 'json', 'yaml', 'md', 'rtf',
+		'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+		'css', 'js',
+		'zip', 'gz', 'tar', '7z', 'rar',
+		'mp3', 'oga', 'wav', 'flac', 'weba', 'mp4', 'mov', 'ogv', 'webm'
+	];
 	protected static $arr_img_extensions = ['jpg', 'jpeg', 'png', 'bmp', 'gif', 'webp'];
 	protected static $arr_store_limit = [];
 
@@ -88,29 +118,27 @@ class FileStore {
 			static::makeDirectoryTree($str_directory);
 			
 			$str_filename = (is_array($destination) && $destination['filename'] ? $destination['filename'] : basename($this->str_source_name));
-			
-			$str_extension = static::getExtension($str_filename);
-			if ($str_extension == static::EXTENSION_UNKNOWN) {
-				$str_extension = static::getExtension($this->str_path_source);
-			}
-			
-			$this->str_extension = $str_extension;
+			$do_overwrite = (is_array($destination) && $destination['overwrite']);
+
+			$this->str_extension = static::getStoredExtension($this->str_path_source, $str_filename);
 
 			if (strpos($str_filename, '.')) {
 				$str_filename = substr($str_filename, 0, strpos($str_filename, '.'));
 			}
 			$str_filename = $str_filename.'.'.$this->str_extension;
 			
-			$do_overwrite = (is_array($destination) && $destination['overwrite']);	
+			if ($do_image_only) {
 
-			if ($do_image_only && !in_array($this->str_extension, static::$arr_img_extensions)) {
-				
-				Labels::setVariable('type', 'image');
-				error(getLabel('msg_invalid_file_type_specific'), TROUBLE_ERROR, LOG_BOTH, $str_filename);
-			}
-			if (!$do_image_only && (!$this->str_extension || in_array($this->str_extension, static::$arr_disallowed_extensions))) {
-				
-				error(getLabel('msg_invalid_file_type'), TROUBLE_ERROR, LOG_BOTH, $str_filename);
+				if (!in_array($this->str_extension, static::$arr_img_extensions)) {
+
+					Labels::setVariable('type', 'image');
+					error(getLabel('msg_invalid_file_type_specific'), TROUBLE_ERROR, LOG_BOTH, $str_filename);
+				}
+			} else {
+
+				if ($this->str_extension === static::EXTENSION_UNKNOWN || !in_array($this->str_extension, static::$arr_allowed_extensions)) {
+					error(getLabel('msg_invalid_file_type'), TROUBLE_ERROR, LOG_BOTH, $str_filename);
+				}
 			}
 			
 			$str_filename = static::cleanFilename($str_filename);
@@ -212,25 +240,49 @@ class FileStore {
 	
 	public function imageResize($width, $height) {
 	
-		if (in_array($this->str_extension, static::$arr_img_extensions)) {
-			
-			$resize = new ImageResize();
-			$resize->resize($this->str_path_destination, $this->str_path_destination, $width, $height);
-			
-			$this->num_size = filesize($this->str_path_destination);
+		if (!in_array($this->str_extension, static::$arr_img_extensions)) {
+			return false;
 		}
+			
+		$resize = new ImageResize();
+		$resize->resize($this->str_path_destination, $this->str_path_destination, $width, $height);
+			
+		$this->num_size = filesize($this->str_path_destination);
 	}
 	
-	public static function getExtension($value) {
+	public static function getStoredExtension($str_path_source, $str_filename) { // Resolve for uploads: content-authoritative, guarded filename fallback
+
+		$file_info = new finfo(FILEINFO_MIME_TYPE);
+		$str_mime = $file_info->file($str_path_source);
+		$str_extension_mime = (static::$arr_mime_types[$str_mime] ?? false);
+
+		if ($str_extension_mime && !in_array($str_mime, static::$arr_mime_types_ambiguous)) { // Content type is specific and known: use it
+			return $str_extension_mime;
+		}
+
+		$str_extension_name = static::getFilenameExtension($str_filename);
+		
+		if ($str_extension_name && in_array($str_extension_name, static::$arr_allowed_extensions)) { // Content is generic/opaque/a container: let the filename refine it using the allow-list
+			return $str_extension_name;
+		}
+
+		if ($str_extension_mime) { // Generic mapping (e.g. text/plain -> txt)
+			return $str_extension_mime;
+		}
+
+		return static::EXTENSION_UNKNOWN;
+	}
+	
+	public static function getExtension($str_file) {
 		
 		$str_extension = false;
 		
-		if (isPath($value)) { // Try to determine extension by mime type
-			$str_extension = static::getFileExtension($value);
+		if (isPath($str_file)) { // Try to determine extension by mime type
+			$str_extension = static::getFileExtension($str_file);
 		}
 		
 		if (!$str_extension) {
-			$str_extension = static::getFilenameExtension($value);
+			$str_extension = static::getFilenameExtension($str_file);
 		}
 		
 		if (!$str_extension) {
@@ -243,9 +295,8 @@ class FileStore {
 	public static function getFileExtension($file) {
 		
 		$file_info = new finfo(FILEINFO_MIME_TYPE);
-		$file_type = $file_info->file($file);
-		
-		$str_extension = (static::$arr_mime_types[$file_type] ?? false);
+		$str_mime = $file_info->file($file);
+		$str_extension = (static::$arr_mime_types[$str_mime] ?? false);
 			
 		return $str_extension;
 	}
@@ -276,6 +327,7 @@ class FileStore {
 	public static function addMIMETypes($arr_mimes) {
 		
 		static::$arr_mime_types += $arr_mimes;
+		static::$arr_allowed_extensions = array_merge(static::$arr_allowed_extensions, array_values($arr_mimes)); // A registered type is a trusted type: keep it storable
 	}
 	
 	public static function setSizeLimit($mode, $num_size = false) {

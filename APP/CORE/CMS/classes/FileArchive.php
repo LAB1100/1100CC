@@ -19,7 +19,7 @@ class FileArchive {
 	protected $func_update = null;
 	
 	const MEMORY_OPEN_FILES = 100;
-	const MEMORY_THRESHOLD_COPY = 100 * BYTE_MULTIPLIER * BYTE_MULTIPLIER;
+	const MEMORY_THRESHOLD_COPY = 10 * BYTE_MULTIPLIER * BYTE_MULTIPLIER;
 
 	public function __construct($str_path = false, $arr_contents = []) {
 		
@@ -68,7 +68,9 @@ class FileArchive {
 			
 			if (is_resource($content)) {
 				
-				if (fstat($content)['size'] < static::MEMORY_THRESHOLD_COPY) {
+				$num_size = (fstat($content)['size'] ?? 0);
+				
+				if ($num_size > 0 && $num_size < static::MEMORY_THRESHOLD_COPY) {
 					
 					$content = read($content);
 				} else {
@@ -123,7 +125,6 @@ class FileArchive {
 		
 		$file = fopen($str_path, 'w+');
 		stream_copy_to_stream($content, $file);
-		rewind($content);
 		fclose($file);
 		
 		return $str_path;
