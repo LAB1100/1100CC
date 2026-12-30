@@ -82,10 +82,10 @@ class cms_forms extends base_module {
 							$arr_paths = array_unique($arr_paths);
 							
 							$return .= '<tr id="x:cms_forms:form_id-'.$arr_row['id'].'">
-								<td>'.$arr_row['name'].'</td>
-								<td>'.(DBFunctions::unescapeAs($arr_row['send_email'], DBFunctions::TYPE_BOOLEAN) ? ($arr_row['email'] ?: getLabel('email', 'D')) : getLabel('lbl_none')).'</td>
-								<td><span class="info"><span class="icon" title="'.($arr_paths ? implode('<br />', $arr_paths) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
-								<td><span class="info"><span class="icon" title="'.(strEscapeHTML($arr_row['fields']) ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['count_fields'].'</span></span></td>
+								<td>'.strEscapeHTML($arr_row['name']).'</td>
+								<td>'.(DBFunctions::unescapeAs($arr_row['send_email'], DBFunctions::TYPE_BOOLEAN) ? (strEscapeHTML($arr_row['email']) ?: getLabel('email', 'D')) : getLabel('lbl_none')).'</td>
+								<td><span class="info"><span class="icon" title="'.($arr_paths ? FormatHTML::escapeTitle(implode('<br />', $arr_paths), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
+								<td><span class="info"><span class="icon" title="'.(FormatHTML::escapeTitle($arr_row['fields'], true) ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['count_fields'].'</span></span></td>
 								<td><input type="button" class="data edit popup edit" value="edit" /><input type="button" class="data del msg del" value="del" /></td>
 							</tr>';
 						}
@@ -172,7 +172,7 @@ class cms_forms extends base_module {
 					</li>
 					<li>
 						<label>'.getLabel('lbl_script').'</label>
-						<div><div class="hide-edit'.(!$arr_form_set['details']['script'] ? ' hide' : '').'"><textarea name="script">'.$arr_form_set['details']['script'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></div>
+						<div><div class="hide-edit'.(!$arr_form_set['details']['script'] ? ' hide' : '').'"><textarea name="script">'.strEscapeHTML($arr_form_set['details']['script']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></div>
 					</li>	
 					<li>
 						<label>'.getLabel('lbl_types').'</label>
@@ -204,7 +204,7 @@ class cms_forms extends base_module {
 					</li>
 					<li>
 						<label>'.getLabel('lbl_email').'</label>
-						<div><input type="checkbox" name="send_email" value="1"'.($arr_form_set['details']['send_email'] || $mode == 'insert' ? ' checked="checked"' : '').' /><input type="text" name="email" value="'.$arr_form_set['details']['email'].'" placeholder="'.getLabel("email", "D").'"></div>
+						<div><input type="checkbox" name="send_email" value="1"'.($arr_form_set['details']['send_email'] || $mode == 'insert' ? ' checked="checked"' : '').' /><input type="text" name="email" value="'.strEscapeHTML($arr_form_set['details']['email']).'" placeholder="'.getLabel("email", "D").'"></div>
 					</li>
 				</ul></fieldset>
 			</form>';
@@ -301,7 +301,7 @@ class cms_forms extends base_module {
 			
 			$return = '<li>'
 				.'<span><span class="icon">'.getIcon('updown').'</span></span>'
-				.'<div><input type="text" name="field['.$field_id.'][label]" value="'.$arr_field['field_details']['label'].'" /><label><input type="checkbox" name="field['.$field_id.'][required]" value="1"'.($arr_field['field_details']['required'] ? ' checked="checked"' : '').' title="'.getLabel('inf_form_field_required').'" /><span>'.getLabel('lbl_'.$type).'</span></label><input type="hidden" name="field['.$field_id.'][type]" value="'.$type.'" />'
+				.'<div><input type="text" name="field['.$field_id.'][label]" value="'.strEscapeHTML($arr_field['field_details']['label']).'" /><label><input type="checkbox" name="field['.$field_id.'][required]" value="1"'.($arr_field['field_details']['required'] ? ' checked="checked"' : '').' title="'.getLabel('inf_form_field_required').'" /><span>'.getLabel('lbl_'.$type).'</span></label><input type="hidden" name="field['.$field_id.'][type]" value="'.$type.'" />'
 					.'<select name="field['.$field_id.'][field_sub_table]" title="'.getLabel('inf_field_sub_table').'">'.cms_general::createDropdown(self::getModuleFormFieldSubTables(), $arr_field['field_details']['field_sub_table'], true).'</select>'
 					.'<span class="controls"><input type="button" class="data add" value="add" id="y:cms_forms:get_subfield_option-'.$type.'.'.$field_id.'" /><input type="button" class="data del" title="'.getLabel('inf_remove_empty_fields').'" value="del" /></span>'
 					.'<ul class="sorter sub">';
@@ -325,7 +325,7 @@ class cms_forms extends base_module {
 			
 			$return = '<li>'
 				.'<span><span class="icon">'.getIcon('updown').'</span></span>'
-				.'<div><input type="text" name="field['.$field_id.'][label]" value="'.$arr_field['field_details']['label'].'" /><label><input type="checkbox" name="field['.$field_id.'][required]" value="1"'.($arr_field['field_details']['required'] ? ' checked="checked"' : '').' title="'.getLabel('inf_form_field_required').'" /><span>'.getLabel('lbl_'.$type).'</span></label><input type="hidden" name="field['.$field_id.'][type]" value="'.$type.'" /></div>'
+				.'<div><input type="text" name="field['.$field_id.'][label]" value="'.strEscapeHTML($arr_field['field_details']['label']).'" /><label><input type="checkbox" name="field['.$field_id.'][required]" value="1"'.($arr_field['field_details']['required'] ? ' checked="checked"' : '').' title="'.getLabel('inf_form_field_required').'" /><span>'.getLabel('lbl_'.$type).'</span></label><input type="hidden" name="field['.$field_id.'][type]" value="'.$type.'" /></div>'
 			.'</li>';
 		}
 		

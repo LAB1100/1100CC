@@ -212,7 +212,7 @@ class intf_user_management extends user_management {
 						
 						$this->html .= '<li>
 							<label>'.getLabel('lbl_parent').'</label>
-							<div><input type="hidden" name="parent_id" value="'.$arr_user[DB::getTableName('TABLE_USERS')]['parent_id'].'" /><input type="text" id="y:intf_user_management:lookup_parent_user-'.$arr_user_group['parent_id'].'" class="autocomplete" value="'.$arr_user[DB::getTableName('VIEW_USER_PARENT')]['parent_name'].'" /></div>
+							<div><input type="hidden" name="parent_id" value="'.$arr_user[DB::getTableName('TABLE_USERS')]['parent_id'].'" /><input type="text" id="y:intf_user_management:lookup_parent_user-'.$arr_user_group['parent_id'].'" class="autocomplete" value="'.strEscapeHTML($arr_user[DB::getTableName('VIEW_USER_PARENT')]['parent_name']).'" /></div>
 						</li>';
 					}
 					if ($str_url_account) {
@@ -378,11 +378,29 @@ class intf_user_management extends user_management {
 		
 			$arr = [];
 			$arr_database_table_column = explode('.', $id);
+			$str_table = $arr_database_table_column[0].'.'.$arr_database_table_column[1];
+			
+			$res = DB::query("SELECT
+				to_table, to_column, CASE WHEN get_column NOT IN ('', '0') THEN get_column ELSE to_column END AS get_column
+					FROM ".DB::getTable('TABLE_USER_GROUP_LINK')."
+				WHERE to_table IN ('".DBFunctions::strEscape($str_table)."', '".DBFunctions::strEscape(user_groups::formatTableNameToTemplate($str_table))."')
+					AND to_column = '".DBFunctions::strEscape($arr_database_table_column[2])."'
+					AND CASE WHEN get_column NOT IN ('', '0') THEN get_column ELSE to_column END = '".DBFunctions::strEscape($arr_database_table_column[3])."'
+				LIMIT 1
+			");
+			
+			$arr_link = $res->fetchAssoc(); // Only tables and columns linked to a user group
+			
+			if (!$arr_link) {
+				
+				$this->html = [];
+				return;
+			}
 
 			$res = DB::query("SELECT
-				".DBFunctions::strEscape($arr_database_table_column[2])." AS id, ".DBFunctions::strEscape($arr_database_table_column[3])." AS var
-					FROM ".DBFunctions::strEscape($arr_database_table_column[0]).".".DBFunctions::strEscape($arr_database_table_column[1])." s
-				".($value == "?" ? "" : "WHERE ".DBFunctions::strEscape($arr_database_table_column[3])." LIKE '%".DBFunctions::strEscape($value)."%'")."
+				".$arr_link['to_column']." AS id, ".$arr_link['get_column']." AS var
+					FROM ".user_groups::formatTableNameFromTemplate($arr_link['to_table'])." s
+				".($value == "?" ? "" : "WHERE ".$arr_link['get_column']." LIKE '%".DBFunctions::strEscape($value)."%'")."
 				LIMIT 25
 			");
 	
@@ -462,7 +480,7 @@ class intf_user_management extends user_management {
 							
 							$arr = explode(', ', $arr_row[$i]);
 							$count = count($arr);
-							$arr_data[] = '<span class="info"><span class="icon" title="'.($count ? strEscapeHTML(implode('<br />', $arr)) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.$count.'</span></span>';
+							$arr_data[] = '<span class="info"><span class="icon" title="'.($count ? FormatHTML::escapeTitle(implode('<br />', $arr), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.$count.'</span></span>';
 						} else {
 							
 							$arr_data[] = '';

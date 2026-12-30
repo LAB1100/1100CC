@@ -190,12 +190,12 @@ class intf_uris extends uris {
 				
 				$arr_data['id'] = 'x:intf_uris:uri_id-'.$arr_row['uri_translator_id'].'_'.$arr_row['in_out'].'_'.base64_encode($arr_row['identifier']);
 				$arr_data[] = $arr_modes[$arr_row['in_out']]['name'];
-				$arr_data[] = $arr_row['identifier'];
-				$arr_data[] = '<a href="'.self::getURL($arr_row['url'], $arr_uri_translators[$arr_row['uri_translator_id']]['host_name']).'" target="_blank">'.$arr_row['url'].'</a>';
-				$arr_data[] = $arr_row['remark'];
-				$arr_data[] = ($arr_row['service'] ?: '<span class="icon" data-category="status">'.getIcon('min').'</span>');
+				$arr_data[] = strEscapeHTML($arr_row['identifier']);
+				$arr_data[] = '<a href="'.strEscapeHTML(self::getURL($arr_row['url'], $arr_uri_translators[$arr_row['uri_translator_id']]['host_name'])).'" target="_blank">'.strEscapeHTML($arr_row['url']).'</a>';
+				$arr_data[] = strEscapeHTML($arr_row['remark']);
+				$arr_data[] = (strEscapeHTML($arr_row['service']) ?: '<span class="icon" data-category="status">'.getIcon('min').'</span>');
 				if ($has_uri_translators) {
-					$arr_data[] = $arr_row['uri_translator_name'];
+					$arr_data[] = strEscapeHTML($arr_row['uri_translator_name']);
 				}
 				$arr_data[] = '<input type="button" class="data edit popup edit_uri" value="edit" /><input type="button" class="data del msg del_uri" value="del" />';
 				

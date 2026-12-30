@@ -37,7 +37,7 @@ class CMSLogin {
 	
 	public static function indexProposeUser(string $username, string $password) {
 		
-		static::$username = Log::parseRequestIdentifier($username);
+		static::$username = $username;
 		static::$password = $password;
 		
 		static::index();
@@ -49,9 +49,13 @@ class CMSLogin {
 			return;
 		}
 		
+		if (!SiteStartEnvironment::checkURLLocal($str_url, URL_BASE)) {
+			return;
+		}
+		
 		$_SESSION['RETURN_TO'] = $str_url;
 	}
-		
+	
 	private static function toLogin($is_error = false) {
 		
 		unset($_SESSION['USER_ID'], $_SESSION['CORE'], $_SESSION['IDENTIFIER']);
@@ -77,6 +81,7 @@ class CMSLogin {
 		}
 		
 		$_SESSION['CUR_USER'] = $arr_user;
+		unset($_SESSION['CUR_USER']['passhash']);
 		
 		if (strtotime($_SESSION['CUR_USER']['login_date']) < strtotime('-1 day')) {
 				
@@ -99,9 +104,9 @@ class CMSLogin {
 	
 		SiteStartEnvironment::checkCookieSupport();
 		
-		$check = Log::checkRequest('login_cms', static::$username, 10, ['identifier' => 2, 'ip' => 2, 'ip_block' => 2, 'global' => 50]);
+		$is_passing = Log::checkRequest('login_cms', Log::parseRequestIdentifier(static::$username), 10, ['identifier' => 2, 'ip' => 2, 'ip_block' => 2, 'global' => 50]);
 		
-		if ($check !== true) {
+		if ($is_passing !== true) {
 			error(getLabel('msg_access_limit'), TROUBLE_ACCESS_DENIED, LOG_CLIENT);
 		}
 		
@@ -140,6 +145,7 @@ class CMSLogin {
 			SiteStartEnvironment::rotateSession();
 			
 			$_SESSION['CUR_USER'] = $arr_user;
+			unset($_SESSION['CUR_USER']['passhash']);
 			$_SESSION['USER_ID'] = (int)$_SESSION['CUR_USER']['id'];
 			$_SESSION['CORE'] = $arr_user['core'];
 			
@@ -170,14 +176,20 @@ class CMSLogin {
 			return;
 		}
 		
-		Log::logRequest('login_cms', static::$username);
+		Log::logRequest('login_cms', Log::parseRequestIdentifier(static::$username));
 		
 		self::toLogin(true);
 	}
 	
 	private static function doLogout() {
 		
-		if (isset($_SESSION['USER_ID'])) {
+		$str_token = (SiteStartEnvironment::getRequestVariables(2) ?: '');
+		
+		if (!is_string($str_token) || !hash_equals(static::getLogoutToken(), $str_token)) { // Check request is by this session
+			Response::location(URL_BASE.'/');
+		}
+		
+		if (isset($_SESSION['USER_ID'])) { // Ends the login on every device
 			
 			DB::setConnection(DB::CONNECT_CMS);
 
@@ -203,5 +215,51 @@ class CMSLogin {
 		}
 		
 		Response::location($str_url);
+	}
+	
+	public static function getLogoutToken() {
+		
+		return value2Hash('logout', (string)SiteStartEnvironment::getSessionToken());
+	}
+	
+	public static function checkPassword($str_password) {
+		
+		// The user proves itself before a change that could hand over an account
+		
+		$is_passing = Log::checkRequest('login_cms', Log::parseRequestIdentifier($_SESSION['CUR_USER']['uname']), 10, ['identifier' => 2, 'ip' => 2, 'ip_block' => 2, 'global' => 50]);
+		
+		if ($is_passing !== true) {
+			error(getLabel('msg_access_limit'), TROUBLE_ACCESS_DENIED, LOG_CLIENT);
+		}
+		
+		$arr_user = cms_users::getCMSUsers($_SESSION['USER_ID'], $_SESSION['CORE']);
+		
+		if ($arr_user && is_string($str_password) && $str_password !== '' && checkHash($str_password, $arr_user['passhash']) !== false) {
+			return true;
+		}
+		
+		Log::logRequest('login_cms', Log::parseRequestIdentifier($_SESSION['CUR_USER']['uname']));
+		
+		return false;
+	}
+	
+	public static function renewLogin() {
+		
+		// A new password ends every session of the user, but the one that set it continues
+		
+		$str_identifier = generateRandomString(10);
+		
+		DB::setConnection(DB::CONNECT_CMS);
+		
+		$res = DB::query("UPDATE ".DB::getTable(($_SESSION['CORE'] ? 'TABLE_CORE_USERS' : 'TABLE_CMS_USERS'))." SET 
+				login_identifier = '".DBFunctions::strEscape($str_identifier)."'
+			WHERE id = ".(int)$_SESSION['USER_ID']
+		);
+		
+		DB::setConnection();
+		
+		SiteStartEnvironment::rotateSession();
+		
+		$_SESSION['IDENTIFIER'] = $str_identifier;
 	}
 }

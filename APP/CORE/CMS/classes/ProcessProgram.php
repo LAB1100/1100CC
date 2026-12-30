@@ -27,12 +27,12 @@ class ProcessProgram extends Process {
 	
 	const SIZE_BUFFER_MAX = 8092;
 	
-	public function __construct($str_command = null, $str_user_host = null, $arr = [], $str_path = null) {
+	public function __construct($arr_command = null, $str_user_host = null, $arr = [], $str_path = null) {
 		
 		$this->arr_environment = $arr;
 		$this->str_path_working = $str_path;
 		
-		parent::__construct($str_command, $str_user_host);
+		parent::__construct($arr_command, $str_user_host);
 	}
     
 	protected function open() {
@@ -50,6 +50,11 @@ class ProcessProgram extends Process {
 			if ($this->arr_environment) {
 				
 				foreach ($this->arr_environment as $k => $v) {
+					
+					if (!preg_match('/^[a-z_][a-z0-9_]*$/iD', $k)) {
+						continue;
+					}
+					
 					$str_environment .= $k.'='.escapeshellarg($v).' ';
 				}
 			}

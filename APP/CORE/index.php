@@ -14,6 +14,8 @@
 	
 	require('./CMS/core_operations.php');
 	
+	Response::checkStatic();
+	
 	if (!isset($_SERVER['SITE_NAME'])) { // Cleanup server variables when applicable, depends on host
 		
 		foreach($_SERVER as $key => $value) {

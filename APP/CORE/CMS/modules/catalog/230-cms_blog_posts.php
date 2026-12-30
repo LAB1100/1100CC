@@ -9,7 +9,6 @@
 
 DB::setTable('TABLE_BLOG_POSTS', DB::$database_home.'.def_blog_posts');
 DB::setTable('TABLE_BLOG_POST_LINK', DB::$database_home.'.def_blog_post_link');
-DB::setTable('TABLE_BLOG_POST_XREFS', DB::$database_home.'.data_blog_post_xrefs');
 DB::setTable('TABLE_BLOG_POST_TAGS', DB::$database_home.'.def_blog_post_tags');
 
 class cms_blog_posts extends base_module {
@@ -119,28 +118,8 @@ class cms_blog_posts extends base_module {
 	public static function css() {
 	
 		$return = '#frm-blog_post input[name=title] { width: 500px; }
-					#frm-blog_post textarea[name=abstract] { width: 400px; height: 50px; }
-					#frm-blog_post .icon[id*=get_pingback_box] { cursor: pointer; }
-					#frm-blog_post .icon[id*=get_pingback_box] + div { display: inline-block; vertical-align:middle; margin-left: 5px; }
-					#frm-blog_post ul#pingbacklist { }
-					#frm-blog_post ul#pingbacklist li { display: block; padding: 1px 0px;}
-					#frm-blog_post ul#pingbacklist li > input + a { margin-left: 4px; }
-					#frm-blog_post ul#pingbacklist li a.inactive { color: #cccccc; }
-					#frm-blog_post ul#pingbacklist li a.double { color: #be0000; }';
-		
-		return $return;
-	}
-	
-	public static function js() {
-	
-		$return = "SCRIPTER.dynamic('#frm-blog_post', function(elm_scripter) {
-			
-			elm_scripter.on('click', '[id^=y\\\:cms_blog_posts\\\:get_pingback_box-]', function() {
-				$(this).data('value', elm_scripter.find('textarea[name=body]').val());
-				$(this).quickCommand($(this).next('div'));
-			});
-		});";
-		
+					#frm-blog_post textarea[name=abstract] { width: 400px; height: 50px; }';
+
 		return $return;
 	}
 
@@ -228,10 +207,6 @@ class cms_blog_posts extends base_module {
 						<label>'.getLabel('lbl_tags').'</label>
 						<div>'.cms_general::createSelectTags($arr_tags, '', false).'</div>
 					</li>
-					<li>
-						<label>'.getLabel('lbl_pingback').'</label>
-						<div><span id="y:cms_blog_posts:get_pingback_box-'.$arr_row['id'].'" class="icon" title="Find URLs supporting pingback">'.getIcon('refresh').'</span><div></div></div>
-					</li>
 				</ul></fieldset>
 			</form>';
 			
@@ -240,71 +215,6 @@ class cms_blog_posts extends base_module {
 		
 		// POPUP INTERACT
 				
-		if ($method == "get_pingback_box") {
-			
-			$ref_arr = [];
-			
-			if ($id) {
-				
-				if (!(int)$id) {
-					error('Invalid blog ID!');
-				}
-			
-				$res = DB::query("SELECT
-					source
-						FROM ".DB::getTable('TABLE_BLOG_POST_XREFS')."
-					WHERE direction = 'out' AND blog_post_id = ".(int)$id
-				);
-				
-				while ($arr = $res->fetchArray()) {
-					
-					array_push($ref_arr, $arr['source']);
-				}
-			}
-			
-			$this->html = '<ul id="pingbacklist">';
-
-				$doc = new DOMDocument();
-				$doc->strictErrorChecking = false;
-				
-				$cur_format = Response::getFormat();
-				Response::setFormat(Response::OUTPUT_XML | Response::RENDER_HTML);
-					
-				try {
-
-					$doc->loadHTML(Response::parse(parseBody($value)));
-				} catch (Exception $e) {
-					
-				}
-				
-				Response::setFormat($cur_format); // Restore output format
-				
-				$num_count = 0;
-				
-				foreach($doc->getElementsByTagName('a') as $link) {
-					
-					$double = false;
-					$inactive = false;
-					if (in_array(rawurldecode($link->getAttribute('href')), $ref_arr)) {
-						$double = true;
-					}
-					if (!PingbackUtility::isPingbackEnabled($link->getAttribute('href'))) {
-						$inactive = true;
-					}
-					
-					$this->html .= '<li><input type="checkbox" name="pingback-url[]" value="'.$link->getAttribute('href').'"'.($double == false && $inactive == false ? ' checked="checked"' : '').($inactive == true ? ' disabled="disabled"' : '').' /><a href="'.$link->getAttribute('href').'" target="_blank" class="'.($double == true ? 'double' : '').($inactive == true ? 'inactive' : '').'">'.rawurldecode($link->getAttribute('href')).'</a></li>';
-					
-					$num_count++;
-				}
-				
-				if (!$link) {
-					$this->html .= '<li>'.getLabel('msg_no_pingbacks').'</li>';
-				}
-			
-			$this->html .= '</ul>';
-
-		}
-		
 		// DATATABLE
 					
 		if ($method == "data_blog_posts") {
@@ -348,7 +258,7 @@ class cms_blog_posts extends base_module {
 				
 				$arr_data['id'] = 'x:cms_blog_posts:blog_post_id-'.$arr_row['id'].'';
 				$arr_data[] = '<span class="icon" data-category="status">'.getIcon((DBFunctions::unescapeAs($arr_row['draft'], DBFunctions::TYPE_BOOLEAN) ? 'min' : 'tick')).'</span>';
-				$arr_data[] = $arr_row['title'];
+				$arr_data[] = strEscapeHTML($arr_row['title']);
 				
 				if (!isset($arr_row['cms_user_name'])) {
 				
@@ -361,7 +271,7 @@ class cms_blog_posts extends base_module {
 					$arr_row['cms_user_name'] = $arr_cms_users_core[$arr_row['cms_user_id']];
 				}
 				
-				$arr_data[] = $arr_row['cms_user_name'];
+				$arr_data[] = strEscapeHTML($arr_row['cms_user_name']);
 				$arr_data[] = date('d-m-Y', strtotime($arr_row['date']));
 				
 				if (count($arr_blogs) > 1) {
@@ -482,12 +392,8 @@ class cms_blog_posts extends base_module {
 				$res = DB::query("INSERT INTO ".DB::getTable('TABLE_BLOG_POST_LINK')."
 					(blog_id, blog_post_id)
 						VALUES
-					(".(int)$blog_id.", ".$blog_post_id.")
+					(".(int)$blog_id.", ".(int)$blog_post_id.")
 				");
-			
-				if ($arr_blog_post['pingback-url']) {
-					self::doPings($arr_blog_post['pingback-url'], $blog_id, $blog_post_id, $arr_blog_post['title']);
-				}
 			}
 		}
 		
@@ -506,39 +412,15 @@ class cms_blog_posts extends base_module {
 			DELETE FROM ".DB::getTable('TABLE_BLOG_POST_LINK')."
 				WHERE blog_post_id ".$sql_ids."
 			;
-			DELETE FROM ".DB::getTable('TABLE_BLOG_POST_XREFS')."
+			DELETE FROM ".DB::getTable('TABLE_BLOG_POST_COMMENTS')."
 				WHERE blog_post_id ".$sql_ids."
-			;	
+			;
 			DELETE FROM ".DB::getTable('TABLE_BLOG_POSTS')."
 				WHERE id ".$sql_ids."
 			;
 		");
 	}
 		
-	private static function doPings($arr_pings, $blog_id, $blog_post_id, $str_title) {
-
-		$arr_link = cms_blogs::findMainBlog($blog_id);
-
-		foreach ($arr_pings as $value) {
-			
-			$str_url_to = $value;
-			
-			if ($arr_link['shortcut']) {
-				$str_url_from = pages::getShortcutURL($arr_link);
-			} else {
-				$str_url_from = pages::getModuleURL($arr_link);
-			}
-			$str_url_from .= $blog_post_id.'/'.str2URL($str_title);
-
-			$server = PingbackUtility::getPingbackServerURL($str_url_to);
-
-			if (PingbackUtility::sendPingback($str_url_from, $str_url_to, $server)) {
-				$str_url_source = rawurldecode($str_url_to);
-				$ret = DB::query("INSERT INTO ".DB::getTable('TABLE_BLOG_POST_XREFS')." (direction, added, source, blog_post_id) VALUES ('out', NOW(), '".DBFunctions::strEscape($str_url_source)."', ".(int)$blog_post_id.")");
-			}
-		}
-	}
-
 	public static function getBlogPostLinks($blog_post_id) {
 	
 		$arr = [];

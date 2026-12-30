@@ -257,3 +257,7 @@ ALTER TABLE `core_users` ADD `login_identifier` VARCHAR(10) NULL DEFAULT NULL AF
 ## VERSION 10.10
 
 Update 1100CC [1100CC.core_labels.en.sql](/setup/1100CC.core_labels.en.sql).
+
+## VERSION 10.10.1
+
+Update 1100CC [1100CC.core_labels.en.sql](/setup/1100CC.core_labels.en.sql).

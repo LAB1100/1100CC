@@ -46,7 +46,7 @@ class logout extends base_module {
 		$name = strEscapeHTML($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['name']);
 
 		$str_html .= '<ul>'
-			.'<li class="info"><div><span title="'.$domain.'">'.$domain.'</span><span title="'.$name.'">'.$name.'</span></div></li>';
+			.'<li class="info"><div><span title="'.strEscapeHTML($domain).'">'.$domain.'</span><span title="'.strEscapeHTML($name).'">'.$name.'</span></div></li>';
 			
 			foreach (static::$arr_elements_extra as $class => $html) {
 				$str_html .= '<li class="'.$class.'">'.$html.'</li>';
@@ -65,9 +65,7 @@ class logout extends base_module {
 				$str_url_logout = $str_url_logout();
 			}
 			
-			if (!$str_url_logout) {
-				$str_url_logout = SiteStartEnvironment::getBasePath().'logout.l';
-			}
+			$str_url_logout = strEscapeHTML(HomeLogin::getLogoutURL($str_url_logout));
 			
 			$str_html .= '<li class="logout-button"><span title="'.getLabel('lbl_logout').'" class="a"><span class="icon">'.getIcon('logout').'</span></span></li><li class="logout-options hide"><span>'.getLabel('lbl_logout').'?</span><span><a href="'.$str_url_logout.'">'.getLabel('lbl_yes').'</a></span><span>|</span><span class="no a">'.getLabel('lbl_no').'</span></li>'
 		.'</ul>';

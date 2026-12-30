@@ -45,7 +45,7 @@ class intf_directories extends directories {
 								<div class="object-info">'
 									.'<span class="icon'.($cur_dir['publish'] ? ' selected' : '').'" title="'.($cur_dir['publish'] ? getLabel('inf_publish_in_header') : getLabel('inf_publish_in_header_not')).'">'.getIcon('globe').'</span>'
 									.'<span class="icon'.($cur_dir['require_login'] && $user_group_name ? ' selected' : '').'" title="'.($cur_dir['require_login'] && $user_group_name ? getLabel('inf_login_required') : getLabel('inf_login_required_not')).'">'.getIcon('clearance').'</span>'
-									.'<span class="icon'.($user_group_name ? ' selected' : '').'" title="'.getLabel('lbl_user_group').': <br />'.($user_group_name ?: getLabel('inf_none')).'">'.getIcon('users').'</span>'
+									.'<span class="icon'.($user_group_name ? ' selected' : '').'" title="'.getLabel('lbl_user_group').': <br />'.(FormatHTML::escapeTitle($user_group_name) ?: getLabel('inf_none')).'">'.getIcon('users').'</span>'
 								.'</div>
 								<div class="object-info del-edit"><input type="button" class="data del msg directory_del" value="del" /><input type="button" class="data edit popup directory_edit" value="edit" /></div>
 							</div>';

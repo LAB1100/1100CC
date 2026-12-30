@@ -106,9 +106,9 @@ class cms_sliders extends base_module {
 						$arr_paths = array_unique($arr_paths);
 						
 						$return .= '<tr id="x:cms_sliders:slider_id-'.$arr_row['id'].'">
-							<td>'.$arr_row['name'].'</td>
-							<td><span class="info"><span class="icon" title="'.($arr_paths ? implode('<br />', $arr_paths) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
-							<td><span class="info"><span class="icon" title="'.strEscapeHTML($arr_row['slider_slides'] ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['count_slider_slides'].'</span></span></td>
+							<td>'.strEscapeHTML($arr_row['name']).'</td>
+							<td><span class="info"><span class="icon" title="'.($arr_paths ? FormatHTML::escapeTitle(implode('<br />', $arr_paths), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
+							<td><span class="info"><span class="icon" title="'.FormatHTML::escapeTitle($arr_row['slider_slides'] ?: getLabel('inf_none'), true).'">'.getIcon('info').'</span><span>'.(int)$arr_row['count_slider_slides'].'</span></span></td>
 							<td>'.($arr_row['timeout']/1000).' '.getLabel('unit_seconds').'</td>
 							<td>'.self::getSliderEffects($arr_row['effect']).'</td>
 							<td>'.($arr_row['speed']/1000).' '.getLabel('unit_seconds').'</td>
@@ -294,8 +294,8 @@ class cms_sliders extends base_module {
 				
 				$arr_data['id'] = 'x:cms_sliders:slide-'.$arr_row['id'];
 				
-				$arr_data[] = $arr_row['name'];
-				$arr_data[] = '<span class="info"><span class="icon" title="'.strEscapeHTML($arr_row['sliders']).'">'.getIcon('info').'</span><span>'.$arr_row['count_sliders'].'</span></span>';
+				$arr_data[] = strEscapeHTML($arr_row['name']);
+				$arr_data[] = '<span class="info"><span class="icon" title="'.FormatHTML::escapeTitle($arr_row['sliders'], true).'">'.getIcon('info').'</span><span>'.$arr_row['count_sliders'].'</span></span>';
 				$arr_data[] = '<input type="button" class="data edit popup edit_slide" value="edit" /><input type="button" class="data del msg del_slide" value="del" />';
 				
 				$arr_datatable['output']['data'][] = $arr_data;
@@ -469,7 +469,7 @@ class cms_sliders extends base_module {
 		$res = DB::query("SELECT
 			slds.*
 				FROM ".DB::getTable('TABLE_SLIDER_SLIDES')." AS slds
-			".((int)$slide ? "WHERE slds.id = ".$slide."" : "")."
+			".((int)$slide ? "WHERE slds.id = ".(int)$slide : "")."
 		");
 								
 		while ($row = $res->fetchAssoc()) {

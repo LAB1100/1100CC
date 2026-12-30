@@ -51,7 +51,7 @@ class blog_post_comments extends base_module {
 		
 		<form id="f:blog_post_comments:add_comment-'.$blog_post_id.'" autocomplete="on">
 			<fieldset><ul>
-				<li><label>'.getLabel('lbl_name').'</label><input type="text" name="name" value="'.($_SESSION['CUR_USER'] ? $_SESSION['CUR_USER'][TABLE_USER]['uname'] : '').'" /></li>
+				<li><label>'.getLabel('lbl_name').'</label><input type="text" name="name" value="'.($_SESSION['CUR_USER'] ? strEscapeHTML($_SESSION['CUR_USER'][TABLE_USER]['uname']) : '').'" /></li>
 				<li><label>'.getLabel('lbl_comment').'</label><textarea name="body"></textarea></li>
 				<li><label></label><div><input type="submit" value="Ok" class="invalid" /><input type="submit" value="'.getLabel('lbl_add_comment').'" /><input type="submit" value="Ok" class="invalid" /></div></li>
 			</ul></fieldset>
@@ -147,14 +147,12 @@ class blog_post_comments extends base_module {
 	
 	private static function createComment($arr_comment) {
 	
-		$str_poster = ($arr_comment['pingback'] ? '<a href="'.strEscapeHTML($arr_comment['source']).'" target="_blank">'.strEscapeHTML($arr_comment['name']).'</a>' : strEscapeHTML($arr_comment['name']));
-				
 		$str_html_comment = strEscapeHTML($arr_comment['body']);
 		$str_html_comment = parseBody($str_html_comment);
 		
-		$str_html = '<div class="comment'.($arr_comment['pingback'] ? ' pingback' : '').'">
-			<div><a id="'.($arr_comment['pingback'] ? 'ping' : 'comment').'_'.$arr_comment['id'].'"></a>'.createDate($arr_comment['added']).'</div>
-			<div><cite>'.$str_poster.'</cite><div class="body">'.$str_html_comment.'</div></div>
+		$str_html = '<div class="comment">
+			<div><a id="comment_'.$arr_comment['id'].'"></a>'.createDate($arr_comment['added']).'</div>
+			<div><cite>'.strEscapeHTML($arr_comment['name']).'</cite><div class="body">'.$str_html_comment.'</div></div>
 		</div>';
 		
 		return $str_html;

@@ -34,7 +34,9 @@ class Response {
 	private static $format = self::OUTPUT_XML | self::RENDER_HTML;
 	private static $format_settings = null;
 	private static $arr_headers = [];
-	
+
+	public static $is_static = false;
+
 	private static $arr_parse_callbacks = [];
 	private static $arr_hold_parse_callbacks = [];
 	private static $arr_parse_delays = [];
@@ -917,6 +919,17 @@ class Response {
 		}
 	}
 
+	public static function checkStatic() {
+
+		// Requested by a caching party (1100CC Static), header '1100CC-Caching: 1'
+		
+		static::$is_static = (($_SERVER['HTTP_1100CC_CACHING'] ?? '') === '1');
+
+		if (static::$is_static) { // Generated output is not a static file, only material that state it (combine, cache) replaces this
+			header('1100CC-Cached: 0');
+		}
+	}
+	
 	public static function addHeaders($arr_headers) {
 		
 		if (is_array($arr_headers)) {
@@ -956,7 +969,7 @@ class Response {
 			$is_resource = false;
 			$num_size = 0;
 			
-			if (is_string($file) && is_file($file)) {
+			if (is_string($file) && isFile($file)) {
 				$is_file = true;
 				$num_size = filesize($file);
 			} else if (is_resource($file)) {

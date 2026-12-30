@@ -14,11 +14,13 @@
 	
 	require('core_operations.php');
 	
+	Response::checkStatic();
+	
 	$run_module = false;
 	$run_method = false;
 	$arr_run_options = [];
 	
-	if (isset($_SERVER['argv'])) { // External call, i.e. exec(): index.php 'SITE_NAME' 'SERVER_NAME_1100CC' 'SERVER_NAME_CUSTOM' 'SERVER_NAME_SUB' 'STATE' 'module' 'method'
+	if (SiteStartEnvironment::isProcess()) { // External call, i.e. exec(): index.php 'SITE_NAME' 'SERVER_NAME_1100CC' 'SERVER_NAME_CUSTOM' 'SERVER_NAME_SUB' 'STATE' 'module' 'method'
 		
 		$arr_signature = str2Array($_SERVER['argv'][1], ';');
 		$run_module = $_SERVER['argv'][2];
@@ -420,7 +422,7 @@
 					$html .= '<nav><ul>'
 						.'<li><span><a href="'.URL_BASE_HOME.'" title="'.getLabel('inf_new_window').'" target="_blank">'.getLabel('lbl_open_site').'</a></li>'
 						.'<li><span class="a" id="y:cms_users:my_edit-0">'.getLabel('lbl_account').'</span></li>'
-						.'<li><a href="/logout">'.getLabel('lbl_logout').'</a></span></li>'
+						.'<li><a href="/logout/'.CMSLogin::getLogoutToken().'">'.getLabel('lbl_logout').'</a></span></li>'
 					.'</ul></nav>';
 				}
 				

@@ -30,6 +30,7 @@ class FileCache {
 	private $str_path_destination = null;
 	private $data = false;
 	private $is_new = false;
+	private $is_canonical = true;
 	
 	public function __construct($type, $arr_options, $str_url, $target = false) {
 	
@@ -42,6 +43,10 @@ class FileCache {
 		
 		$this->str_hash_options = base64_encode(value2JSON($this->arr_options));
 		$this->str_hash_url = base64_encode($this->str_path_url);
+		
+		if (!is_array($arr_options)) { // Requested by URL: only the exact URL getCacheURL hands out counts as this file, lenient variants are served but not marked as cached
+			$this->is_canonical = ($arr_options === $this->str_hash_options && $str_url === $this->str_hash_url);
+		}
 		
 		$this->is_external = (bool)FileGet::getProtocolExternal($this->str_path_url);
 		
@@ -195,6 +200,15 @@ class FileCache {
 		}
 	}
 	
+	private static function parseColor($str_color, $str_default) {
+		
+		if (!is_string($str_color) || !preg_match('/^(?:[a-z]+[0-9]{0,3}|#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8}))$/iD', $str_color)) { // Only a color name (e.g. 'black', 'gray50') or a hexadecimal color
+			return $str_default;
+		}
+		
+		return $str_color;
+	}
+	
 	private function cacheImage() {
 		
 		$arr_settings = Settings::get('cache_image');
@@ -226,7 +240,7 @@ class FileCache {
 				if ($this->arr_options[2]['shadow']) {
 				
 					$arr_shadow = [
-						'color' => ($this->arr_options[2]['shadow']['color'] ?: 'black'),
+						'color' => static::parseColor($this->arr_options[2]['shadow']['color'] ?? null, 'black'),
 						'opacity' => (isset($this->arr_options[2]['shadow']['opacity']) ? (int)$this->arr_options[2]['shadow']['opacity'] : 80),
 						'spread' => (isset($this->arr_options[2]['shadow']['spread']) ? (int)$this->arr_options[2]['shadow']['spread'] : 8),
 						'x' => (isset($this->arr_options[2]['shadow']['x']) ? (int)$this->arr_options[2]['shadow']['x'] : 5),
@@ -261,7 +275,7 @@ class FileCache {
 						.' )'
 						.' ( mpr:source'
 							.' -bordercolor none -border '.$arr_padding['shadow'].'x'.$arr_padding['shadow']
-							.' -background '.escapeshellarg($arr_shadow['color'])
+							.' -background '.$arr_shadow['color']
 							.' -shadow '.$arr_shadow['opacity'].'x'.$arr_shadow['spread'].'+'.$arr_shadow['x'].'+'.$arr_shadow['y']
 						.' )'
 					.' -background none -compose dst-over -flatten' // Pad out the original image with some extra space (border) for the shadow, and then underlay the shadow image directly
@@ -304,11 +318,16 @@ class FileCache {
 			}
 		}
 
-		Response::sendFileHeaders(($this->is_new ? $this->data : $this->str_path_destination), false, [
+		$arr_headers = [
 			'ETag: "'.$ie_tag.'"',
-			'Cache-Control: max-age='.(60*60*24),
-			'1100CC-Cached: '.(int)$this->do_create_archive
-		]);
+			'Cache-Control: max-age='.(60*60*24)
+		];
+
+		if (Response::$is_static) {
+			$arr_headers[] = '1100CC-Cached: '.(int)($this->do_create_archive && $this->is_canonical);
+		}
+
+		Response::sendFileHeaders(($this->is_new ? $this->data : $this->str_path_destination), false, $arr_headers);
 		
 		if ($this->is_new) {
 			echo $this->data;

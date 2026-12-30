@@ -682,7 +682,7 @@ class cms_general extends base_module {
 		
 		$str_tags = '';
 		foreach ($arr_tags as $key => $value) {
-			$str_tags .= '<li><span><input type="hidden" name="'.$name.'['.$key.']" value="'.$key.'"/>'.Labels::addContainer($value).'</span><span class="handler"></span></li>';
+			$str_tags .= '<li><span><input type="hidden" name="'.$name.'['.strEscapeHTML($key).']" value="'.strEscapeHTML($key).'"/>'.Labels::addContainer($value).'</span><span class="handler"></span></li>';
 		}
 
 		if ($arr_options['delay']) {
@@ -825,7 +825,7 @@ class cms_general extends base_module {
 		if ($arr_interact['arr_order_column']) {
 				
 			foreach ($arr_interact['arr_order_column'] as $num_order => list($num_column, $str_direction)) {
-				$sql_order .= ($sql_order !== '' ? ', ' : '').$arr_sql_columns[$num_column]." ".DBFunctions::strEscape($str_direction);
+				$sql_order .= ($sql_order !== '' ? ', ' : '').$arr_sql_columns[$num_column]." ".(strtoupper((string)$str_direction) == 'DESC' ? 'DESC' : 'ASC');
 			}
 		}
 		
@@ -988,7 +988,7 @@ class cms_general extends base_module {
 		foreach ($arr_tags as $str_tag) {
 
 			$str_tag = Labels::parseTextVariables($str_tag);
-			$str_tag_title = strEscapeHTML(getLabel('lbl_tag').' <strong>'.$str_tag.'</strong>');
+			$str_tag_title = strEscapeHTML(getLabel('lbl_tag').' <strong>'.strEscapeHTML($str_tag).'</strong>');
 			$str_tag = strEscapeHTML($str_tag);
 				
 			$str_html_tags .= '<a title="'.$str_tag_title.'" href="'.($str_url ? $str_url.str_replace(' ', '+', $str_tag) : '#').'" data-tag="'.$str_tag.'">'.$str_tag.'</a>';
@@ -1047,6 +1047,8 @@ class cms_general extends base_module {
 	
 	public static function handleTags($sql_table_object, $sql_column_object, $object_id, $arr_tags, $is_internal = false) {
 	
+		$object_id = arrParseRecursive($object_id, TYPE_INTEGER);
+		
 		DB::query("DELETE FROM ".$sql_table_object."
 			WHERE ".$sql_column_object." IN (".(is_array($object_id) ? implode(',', $object_id) : $object_id).")
 		");

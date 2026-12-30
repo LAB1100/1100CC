@@ -318,7 +318,7 @@ class intf_templates extends templates {
 		
 			if ((int)$id) {
 				
-				$res = DB::query("SELECT * FROM ".DB::getTable("TABLE_PAGE_TEMPLATES")." WHERE id = '".$id."'");
+				$res = DB::query("SELECT * FROM ".DB::getTable("TABLE_PAGE_TEMPLATES")." WHERE id = ".(int)$id."");
 				$row = $res->fetchAssoc();
 				
 				$mode = "template_update";
@@ -695,7 +695,7 @@ class intf_templates extends templates {
 			</div>
 			<div class="settings">
 				<span><strong>Name</strong></span>
-				<span><input type="text" name="name" value="'.$row['name'].'" /></span>
+				<span><input type="text" name="name" value="'.strEscapeHTML($row['name']).'" /></span>
 				<span><strong>Sizing</strong></span>
 				<span class="sizing"><input id="y:intf_templates:sizing-'.$row['id'].'" type="hidden" value="" /><input type="text" name="sizing_w" value="'.($row['sizing_w'] ? $row['sizing_w'] : $width).'" /> x <input type="text" name="sizing_h" value="'.($row['sizing_h'] ? $row['sizing_h'] : $height).'" /></span>
 				<span><strong>Margin</strong></span>

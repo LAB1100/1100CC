@@ -74,9 +74,9 @@ class cms_documentations extends base_module {
 							$arr_paths = array_unique($arr_paths);
 							
 							$return .= '<tr id="x:cms_documentations:documentation_id-'.$arr_row['id'].'">
-								<td>'.$arr_row['name'].'</td>
-								<td><span class="info"><span class="icon" title="'.($arr_paths ? implode('<br />', $arr_paths) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
-								<td><span class="info"><span class="icon" title="'.(strEscapeHTML($arr_row['documentation_sections']) ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['documentation_section_count'].'</span></span></td>
+								<td>'.strEscapeHTML($arr_row['name']).'</td>
+								<td><span class="info"><span class="icon" title="'.($arr_paths ? FormatHTML::escapeTitle(implode('<br />', $arr_paths), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
+								<td><span class="info"><span class="icon" title="'.(FormatHTML::escapeTitle($arr_row['documentation_sections'], true) ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['documentation_section_count'].'</span></span></td>
 								<td><input type="button" class="data edit popup documentation_edit" value="edit" /><input type="button" class="data del msg documentation_del" value="del" /></td>
 							</tr>';
 						}

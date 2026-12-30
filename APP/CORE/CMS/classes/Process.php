@@ -19,11 +19,7 @@ class Process {
 			return;
 		}
 		
-		if (is_string($arr_command)) { // Only when command is escaped properly!
-			$this->str_command = $arr_command;
-		} else {
-			$this->str_command = arr2String(arrParseRecursive($arr_command, 'escapeshellarg'), ' ');
-		}
+		$this->str_command = arr2String(arrParseRecursive($arr_command, 'escapeshellarg'), ' ');
 		
 		$this->str_user_host = $str_user_host;
 		

@@ -327,6 +327,44 @@ class SiteStartEnvironment {
 		
 		return (self::$arr_feedback[$str_variable] ?? null);
 	}
+	
+	public static function getFeedbackSigned($str_variable) {
+		
+		// Feedback used as operational input (i.e. parsed settings/preferences) has to originate from the server: it is stored by the client as a signed package
+		
+		$arr_package = self::getFeedback($str_variable);
+		
+		if (!is_array($arr_package) || !is_string($arr_package['data'] ?? null) || !is_string($arr_package['signature'] ?? null)) {
+			return null;
+		}
+		
+		if (!hash_equals(self::getFeedbackSignature($str_variable, $arr_package['data']), $arr_package['signature'])) {
+			return null;
+		}
+		
+		return JSON2Value(base64_decode($arr_package['data']));
+	}
+	
+	public static function signFeedback($str_variable, $data) {
+		
+		$str_data = base64_encode(value2JSON($data)); // Encoded, so the package remains exactly the same in the output, client, and request
+		
+		return ['data' => $str_data, 'signature' => self::getFeedbackSignature($str_variable, $str_data)];
+	}
+	
+	private static function getFeedbackSignature($str_variable, $str_data) {
+		
+		self::checkFeedbackKey();
+		
+		return value2Hash($str_variable.':'.$str_data, $_SESSION['feedback']);
+	}
+	
+	private static function checkFeedbackKey() {
+		
+		if (empty($_SESSION['feedback'])) {
+			$_SESSION['feedback'] = generateToken(32); // Server-side only, never send to the client
+		}
+	}
 
 	public static function preloadModules() {
 			
@@ -407,6 +445,8 @@ class SiteStartEnvironment {
 		self::$num_session_open = 1;
 		
 		$_SESSION['session'] = self::$session_identifier; // Set identifier to indicate last session request
+		
+		self::checkFeedbackKey();
 		
 		if (!$do_reopen) {
 			
@@ -734,6 +774,19 @@ class SiteStartEnvironment {
 		$cache->generate();			
 		
 		return ($target == DIR_HOME && IS_CMS ? URL_BASE_HOME : '/').'cache/'.$type.'/'.$cache->getOptionsString().'/'.$cache->getURLString();
+	}
+	
+	public static function checkURLLocal($str_url, $str_url_base = URL_BASE_HOME) { // URL remains on this host
+		
+		if (!is_string($str_url)) {
+			return false;
+		}
+		
+		if (strStartsWith($str_url, $str_url_base)) {
+			return true;
+		}
+		
+		return ($str_url === '/' || (bool)preg_match('/^\/[^\/\\\\\x00-\x20]/', $str_url)); // Also check first two possible browser-formatted characters
 	}
 	
 	public static function isProcess() {

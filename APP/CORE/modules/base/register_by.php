@@ -349,8 +349,8 @@ abstract class register_by extends base_module {
 				
 				$arr_data['id'] = 'x:'.$class.':user_id-'.$arr_row['id'].'';
 				$arr_data[] = '<span class="icon" data-category="status">'.getIcon(($arr_row['enabled'] ? 'tick' : 'min')).'</span>';
-				$arr_data[] = $arr_row['name'];
-				$arr_data[] = $arr_row['uname'];
+				$arr_data[] = strEscapeHTML($arr_row['name']);
+				$arr_data[] = strEscapeHTML($arr_row['uname']);
 				
 				foreach ($this->arr_columns as $key => $arr) {
 					
@@ -362,10 +362,10 @@ abstract class register_by extends base_module {
 							$arr_combine[] = $arr_row[$column];
 						}
 						
-						$arr_data[] = implode(' ', $arr_combine);
+						$arr_data[] = strEscapeHTML(implode(' ', $arr_combine));
 					} else {
 						
-						$arr_data[] = $arr_row[$arr['column']];
+						$arr_data[] = strEscapeHTML($arr_row[$arr['column']]);
 					}
 				}
 				

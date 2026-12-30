@@ -125,20 +125,25 @@ class EnucleateMedia {
 				}
 			} else {
 				
-				if ($mode == EnucleateMedia::VIEW_DATA_URL) {
+				if ($this->is_external) {
 					
-					if ($this->is_external) {
-						$str_return = read($str_path);
-					} else {
-						$str_return = $str_path;
+					$file = new FileGet($str_path, ['redirect' => 4]);
+					
+					if (!$file->load()) {
+						error('Missing file.');
 					}
 					
-					$str_return = FileStore::getDataURL($str_return);
+					$str_path = $file->getPath();
+				}
+				
+				if ($mode == EnucleateMedia::VIEW_DATA_URL) {
+					$str_return = FileStore::getDataURL($str_path);
 				} else {
-					
-					$str_return = read($str_path);
-					
-					$str_return = base64_encode($str_return);
+					$str_return = base64_encode(read($str_path));
+				}
+				
+				if ($this->is_external) {
+					$file->abort();
 				}
 			}
 		} else {

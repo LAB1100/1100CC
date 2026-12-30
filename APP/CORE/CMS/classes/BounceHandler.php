@@ -1944,7 +1944,7 @@ class BounceHandlerResponses {
 
 class BounceHandlerStatusCodes {
 	
-	public static getClasses() {
+	public static function getClasses() {
 		
 		$status_code_classes = [];
 			
@@ -1973,7 +1973,7 @@ class BounceHandlerStatusCodes {
 		return $status_code_classes;
 	}
 	
-	public static getSubClasses() {
+	public static function getSubClasses() {
 		
 		$status_code_subclasses = [];
 		

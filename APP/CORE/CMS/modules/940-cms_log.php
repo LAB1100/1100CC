@@ -24,7 +24,11 @@ class cms_log extends base_module {
 			'cleanRequests' => [
 				'label' => getLabel('lbl_cleanup_requests'),
 				'options' => function($options) {
-					return '<label>'.getLabel('lbl_age').'</label><input type="text" name="options[age_amount]" value="'.$options['age_amount'].'" /><select name="options[age_unit]">'.cms_general::createDropdown(cms_general::getTimeUnits(), $options['age_unit']).'</select>';
+					
+					return '<fieldset><ul>
+						<li><label>'.getLabel('lbl_age').' '.getLabel('lbl_request').'</label><input type="number" name="options[age_amount]" value="'.$options['age_amount'].'" placeholder="30" /><select name="options[age_unit]">'.cms_general::createDropdown(cms_general::getTimeUnits(), ($options['age_unit'] ?: 1)).'</select></li>
+						<li><label>'.getLabel('lbl_age').' '.getLabel('lbl_account_key').'</label><input type="number" name="options[account_key][age_amount]" value="'.$options['account_key']['age_amount'].'" placeholder="1" /><select name="options[account_key][age_unit]">'.cms_general::createDropdown(cms_general::getTimeUnits(), ($options['account_key']['age_unit'] ?: 10080)).'</select></li>
+					</ul></fieldset>';
 				},
 			]
 		];
@@ -189,7 +193,7 @@ class cms_log extends base_module {
 					</div>' : '').'
 					'.($row['url'] ? '<div>
 						<dt>URL</dt>
-						<dd>'.$row['url'].'</dd>
+						<dd>'.strEscapeHTML($row['url']).'</dd>
 					</div>' : '').'
 					<div>
 						<dt>'.getLabel('lbl_user').'</dt>
@@ -237,7 +241,7 @@ class cms_log extends base_module {
 						$arr_data[] = ($bin_ip ? inet_ntop($bin_ip) : getLabel('lbl_not_available_abbr'));
 					} else {
 					
-						$arr_data[] = $arr_row['user'];
+						$arr_data[] = strEscapeHTML($arr_row['user']);
 					}
 				} else {
 					$arr_data[] = 'System';
@@ -338,7 +342,7 @@ class cms_log extends base_module {
 			$str_ip = ($bin_ip ? inet_ntop($bin_ip) : getLabel('lbl_not_available_abbr'));
 		}
 		
-		return ($arr_row['user_class'] == 3 ? $arr_row['name'].' - '.$arr_row['uname'].' ('.$arr_row['group_name'].') - '.$str_ip : (($arr_row['user_class'] == 1 || $arr_row['user_class'] == 2) ? $arr_row['cms_name'].' - '.$arr_row['cms_uname'].' (CMS)' : ($str_ip ? $str_ip : 'System')));
+		return ($arr_row['user_class'] == 3 ? strEscapeHTML($arr_row['name'].' - '.$arr_row['uname'].' ('.$arr_row['group_name'].')').' - '.$str_ip : (($arr_row['user_class'] == 1 || $arr_row['user_class'] == 2) ? strEscapeHTML($arr_row['cms_name'].' - '.$arr_row['cms_uname']).' (CMS)' : ($str_ip ? $str_ip : 'System')));
 	}
 	
 	private static function cleanLogUsers() {
@@ -363,18 +367,34 @@ class cms_log extends base_module {
 	
 	public static function cleanRequests($arr_options) {
 		
-		if (!$arr_options['age_amount'] || !$arr_options['age_unit']) {
-			return;
+		$num_age_minutes = 30; // 30 minutes default
+		if (isset($arr_options['age_amount']) && $arr_options['age_unit']) {
+			$num_age_minutes = ((int)$arr_options['age_amount'] * (int)$arr_options['age_unit']);
+		}
+		
+		if ($num_age_minutes) {
+			
+			$res = DB::queryMulti("
+				DELETE FROM ".DB::getTable('TABLE_LOG_REQUESTS_ACCESS')."
+					WHERE type != '' AND date < (NOW() - ".DBFunctions::interval($num_age_minutes, 'MINUTE').")
+				;
+				DELETE FROM ".DB::getTable('TABLE_LOG_REQUESTS_THROTTLE')."
+					WHERE date < (NOW() - ".DBFunctions::interval($num_age_minutes, 'MINUTE').")
+						AND state != ".Log::IP_STATE_BLOCKED."
+				;
+			");
+		}
+		
+		$num_age_minutes = 10080; // One week default
+		if (isset($arr_options['account_key']['age_amount'])) {
+			$num_age_minutes = ((int)$arr_options['account_key']['age_amount'] * (int)$arr_options['account_key']['age_unit']);
 		}
 
-		$res = DB::queryMulti("
-			DELETE FROM ".DB::getTable('TABLE_LOG_REQUESTS_ACCESS')."
-				WHERE type != '' AND date < (NOW() - ".DBFunctions::interval(((int)$arr_options['age_amount'] * (int)$arr_options['age_unit']), 'MINUTE').")
-			;
-			DELETE FROM ".DB::getTable('TABLE_LOG_REQUESTS_THROTTLE')."
-				WHERE date < (NOW() - ".DBFunctions::interval(((int)$arr_options['age_amount'] * (int)$arr_options['age_unit']), 'MINUTE').")
-					AND state != ".Log::IP_STATE_BLOCKED."
-			;
-		");
+		if ($num_age_minutes) {
+			
+			$res = DB::query("DELETE FROM ".DB::getTable('TABLE_USER_ACCOUNT_KEY')."
+				WHERE date < (NOW() - ".DBFunctions::interval($num_age_minutes, 'MINUTE').")
+			");
+		}
 	}
 }

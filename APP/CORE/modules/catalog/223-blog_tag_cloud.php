@@ -81,7 +81,7 @@ class blog_tag_cloud extends base_module {
 			$num_size = (($num_count - $num_quantity_min) * $num_step) + $num_size_min;
 			
 			Labels::setVariable('count', $num_count);
-			Labels::setVariable('tag', $str_tag);
+			Labels::setVariable('tag', strEscapeHTML($str_tag));
 			$str_title = getLabel('inf_tags_tag', 'L', true);
 			
 			$str_tag = strEscapeHTML($str_tag);

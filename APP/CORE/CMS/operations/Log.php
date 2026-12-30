@@ -368,14 +368,38 @@ class Log {
 			$has_forwarded = (!empty($_SERVER['HTTP_CLIENT_IP']) || !empty($_SERVER['HTTP_X_FORWARDED_FOR']));
 			
 			if ($has_forwarded && static::isIPProxyTrusted()) {
-			
-				if (!empty($_SERVER['HTTP_CLIENT_IP']) && filter_var($_SERVER['HTTP_CLIENT_IP'], FILTER_VALIDATE_IP)) {
+				
+				$str_ip_forwarded = null;
+				
+				if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+					
+					// Every proxy appends the address it received the request from: only the end of the list is vouched for. Walk back from the end, past the trusted proxies, to the first address that is not one of them: that is the caller.
+					
+					$arr_ip = array_reverse(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']));
+					
+					foreach ($arr_ip as $str_ip_hop) {
+						
+						$str_ip_hop = trim($str_ip_hop);
+						
+						if (filter_var($str_ip_hop, FILTER_VALIDATE_IP) === false) {
+							break;
+						}
+						
+						$str_ip_forwarded = $str_ip_hop;
+						
+						if (!static::isIPProxyTrusted($str_ip_hop)) {
+							break;
+						}
+					}
+				} else if (filter_var(trim($_SERVER['HTTP_CLIENT_IP']), FILTER_VALIDATE_IP) !== false) { // A single address, only for a proxy that does not forward the standard header
+					
+					$str_ip_forwarded = trim($_SERVER['HTTP_CLIENT_IP']);
+				}
+				
+				if ($str_ip_forwarded !== null) {
+					
 					$str_ip_proxy = $str_ip;
-					$str_ip = trim($_SERVER['HTTP_CLIENT_IP']);
-				} else if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-					$str_ip_proxy = $str_ip;
-					$arr_ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
-					$str_ip = trim($arr_ip[0]);
+					$str_ip = $str_ip_forwarded;
 				}
 			}
 			
@@ -386,32 +410,34 @@ class Log {
 		return [self::$str_ip, self::$str_ip_proxy];
 	}
 
-	public static function isIPProxyTrusted() {
+	public static function isIPProxyTrusted($str_ip = null) { // The peer/self of this request, or a forwarded address
 		
-		if (self::$is_ip_proxy_trusted === null) {
+		if ($str_ip === null) {
 			
-			$str_ip = (string)$_SERVER['REMOTE_ADDR'];
+			if (self::$is_ip_proxy_trusted === null) {
+				self::$is_ip_proxy_trusted = static::isIPProxyTrusted((string)$_SERVER['REMOTE_ADDR']);
+			}
 			
-			self::$is_ip_proxy_trusted = (filter_var($str_ip, FILTER_VALIDATE_IP) !== false && filter_var($str_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false); // Check for local private/reserved peer
-			
-			if (!self::$is_ip_proxy_trusted) {
+			return self::$is_ip_proxy_trusted;
+		}
 		
-				$arr_trusted = Settings::get('proxy_hosts_trusted');
+		if (filter_var($str_ip, FILTER_VALIDATE_IP) !== false && filter_var($str_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) { // Check for local private/reserved address
+			return true;
+		}
 		
-				if ($arr_trusted) {
-					
-					foreach ($arr_trusted as $str_range) {
-						
-						if (static::matchIP($str_ip, $str_range)) {
-							self::$is_ip_proxy_trusted = true;
-							break;
-						}
-					}
+		$arr_trusted = Settings::get('proxy_hosts_trusted');
+		
+		if ($arr_trusted) {
+			
+			foreach ($arr_trusted as $str_range) {
+				
+				if (static::matchIP($str_ip, $str_range)) {
+					return true;
 				}
 			}
 		}
 		
-		return self::$is_ip_proxy_trusted;
+		return false;
 	}
 
 	public static function matchIP($str_ip, $str_range) { // Match an IP against a single IP or CIDR block (IPv4 + IPv6)

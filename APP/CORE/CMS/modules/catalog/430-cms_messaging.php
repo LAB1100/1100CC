@@ -117,7 +117,7 @@ class cms_messaging extends base_module {
 				
 				if ($arr_conversation_set['participants']) {
 					foreach ($arr_conversation_set['participants'] as $key => $value) {
-						$arr_conversation_set_participants[$key] = $value['name'].($value['date_last_seen'] ? '<span title="'.getLabel('inf_last_activity').'"> ('.date('d-m H:i', strtotime($value['date_last_seen'])).')</span>' : '');
+						$arr_conversation_set_participants[$key] = strEscapeHTML($value['name']).($value['date_last_seen'] ? '<span title="'.getLabel('inf_last_activity').'"> ('.date('d-m H:i', strtotime($value['date_last_seen'])).')</span>' : '');
 					}
 					unset($arr_conversation_set_participants[0]);
 				}
@@ -201,7 +201,7 @@ class cms_messaging extends base_module {
 			
 			$arr = [];
 			foreach ($arr_users as $row) {
-				$arr[] = ['id' => $row['id'], 'label' => $row['name'], 'value' => $row['name']];
+				$arr[] = ['id' => $row['id'], 'label' => strEscapeHTML($row['name']), 'value' => strEscapeHTML($row['name'])];
 			}
 
 			$this->html = $arr;
@@ -264,11 +264,11 @@ class cms_messaging extends base_module {
 				$arr_data['class'] = 'popup';
 				$arr_data['attr']['data-method'] = 'view';
 			
-				$arr_data[] = $arr_row['last_message_user_name'];
+				$arr_data[] = strEscapeHTML($arr_row['last_message_user_name']);
 				$arr_data[] = strEscapeHTML($arr_row['subject']);
 				$arr_data[] = strip_tags($arr_row['last_message_body']);
 				$arr_data[] = (int)$arr_row['message_count'];
-				$arr_data[] = ($arr_row['participant_user_groups'] ?: $arr_row['participants']);
+				$arr_data[] = strEscapeHTML($arr_row['participant_user_groups'] ?: $arr_row['participants']);
 				$arr_data[] = date('d-m-Y H:i', strtotime($arr_row['last_message_activity']));
 				$arr_data[] = '<input type="button" class="data del msg del" value="del" />';				
 				
@@ -348,7 +348,8 @@ class cms_messaging extends base_module {
 	public static function handleConversation($conversation_id, $user_id, $subject, $arr_participants = [], $arr_participant_user_groups = [], $arr_options = []) {
 		
 		// $conversation_id = id or string (to identify an existing conversation between participants and a name)
-		$arr_participants = ($arr_participants ? (array)$arr_participants : []);
+		$arr_participants = ($arr_participants ? arrParseRecursive((array)$arr_participants, TYPE_INTEGER) : []);
+		$arr_participant_user_groups = ($arr_participant_user_groups ? arrParseRecursive((array)$arr_participant_user_groups, TYPE_INTEGER) : []);
 		
 		if (!$arr_participant_user_groups) { // Make sure user is part of conversation
 			$arr_participants[] = $user_id;

@@ -307,8 +307,8 @@ class feed extends base_module {
 		if ($arr_feed_entry['url']) {
 			
 			$is_internal = uris::isURLInternal($arr_feed_entry['url']);
-			$str_title = ($str_title ? '<a href="'.$arr_feed_entry['url'].'"'.(!$is_internal ? ' target="_blank"' : '').'>'.$str_title.'</a>' : '');
-			$str_link = '<a href="'.$arr_feed_entry['url'].'"'.(!$is_internal ? ' target="_blank"' : '').'></a>';
+			$str_title = ($str_title ? '<a href="'.strEscapeHTML($arr_feed_entry['url']).'"'.(!$is_internal ? ' target="_blank"' : '').'>'.$str_title.'</a>' : '');
+			$str_link = '<a href="'.strEscapeHTML($arr_feed_entry['url']).'"'.(!$is_internal ? ' target="_blank"' : '').'></a>';
 		}
 		
 		if ($str_title) {

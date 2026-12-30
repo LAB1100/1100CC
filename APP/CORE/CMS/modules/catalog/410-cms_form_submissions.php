@@ -389,12 +389,12 @@ class cms_form_submissions extends base_module {
 				if ($arr_form_submission['submission']['referral_url']) {
 					$return .= '<div>
 						<dt>'.getLabel('lbl_referral_url').'</dt>
-						<dd>'.$arr_form_submission['submission']['referral_url'].'</dd>
+						<dd>'.strEscapeHTML($arr_form_submission['submission']['referral_url']).'</dd>
 					</div>';
 				}
 				$return .= '<div>
 					<dt>'.getLabel('lbl_url').'</dt>
-					<dd>'.$arr_form_submission['submission']['url'].'</dd>
+					<dd>'.strEscapeHTML($arr_form_submission['submission']['url']).'</dd>
 				</div>
 				<div>
 					<dt>'.getLabel('lbl_user').'</dt>
@@ -567,7 +567,7 @@ class cms_form_submissions extends base_module {
 				}
 				
 				$arr_data[] = date('d-m-Y', strtotime($arr_row['date']));
-				$arr_data[] = $arr_row['tags'];
+				$arr_data[] = strEscapeHTML($arr_row['tags']);
 				$arr_data[] = '<input type="button" class="data edit popup edit" value="edit" /><input type="button" class="data del msg del" value="del" />';				
 				
 				$arr_datatable['output']['data'][] = $arr_data;

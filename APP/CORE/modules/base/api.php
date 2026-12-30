@@ -173,7 +173,7 @@ abstract class api extends base_module {
 				if ($this->mode == static::CLIENT_USERS_MODE_CHILD_CHILD) {
 					$return .= '<li>
 						<label>'.getLabel('lbl_user').'</label>
-						<div><input type="hidden" name="user_id" value="'.$arr_client['user_id'].'" /><input type="text" id="y:'.static::class.':lookup_user_client-0" class="autocomplete" value="'.$arr_client['user_name'].'" /></div>
+						<div><input type="hidden" name="user_id" value="'.$arr_client['user_id'].'" /><input type="text" id="y:'.static::class.':lookup_user_client-0" class="autocomplete" value="'.strEscapeHTML($arr_client['user_name']).'" /></div>
 					</li>';
 				}
 				$return .= '<li>
@@ -262,7 +262,7 @@ abstract class api extends base_module {
 					if (variableHasValue($this->mode, static::CLIENT_USERS_MODE_CHILD_CHILD, static::CLIENT_USERS_MODE_PARENT_CHILD, static::CLIENT_USERS_MODE_ROOT_CHILD)) {
 						$return .= '<li>
 							<label>'.getLabel('lbl_user').'</label>
-							<div><input type="hidden" name="user_id" value="'.$arr_client_user['user_id'].'" /><input type="text" id="y:'.static::class.':lookup_user_client_user-0" class="autocomplete" value="'.$arr_client_user['user_name'].'" /></div>
+							<div><input type="hidden" name="user_id" value="'.$arr_client_user['user_id'].'" /><input type="text" id="y:'.static::class.':lookup_user_client_user-0" class="autocomplete" value="'.strEscapeHTML($arr_client_user['user_name']).'" /></div>
 						</li>';
 					}
 					$return .= '<li>
@@ -518,9 +518,9 @@ abstract class api extends base_module {
 				
 				$arr_data[] = '<span class="icon" data-category="status">'.getIcon(($arr_row['enabled'] ? 'tick' : 'min')).'</span>';
 				if ($this->mode == static::CLIENT_USERS_MODE_CHILD_CHILD) {
-					$arr_data[] = $arr_row['user_name'];
+					$arr_data[] = strEscapeHTML($arr_row['user_name']);
 				}
-				$arr_data[] = $arr_row['name'];
+				$arr_data[] = strEscapeHTML($arr_row['name']);
 				$arr_data[] = $arr_row['id'];
 				$arr_data[] = $arr_row['secret'];
 				$arr_data[] = '<input type="button" class="data add add_client_user" value="add" />';
@@ -597,11 +597,11 @@ abstract class api extends base_module {
 				
 				$arr_data[] = '<span class="icon" data-category="status">'.getIcon(($arr_row['enabled'] ? 'tick' : 'min')).'</span>';
 				if ($this->mode == static::CLIENT_USERS_MODE_CHILD_CHILD) {
-					$arr_data[] = $arr_row['client_user_name'];
+					$arr_data[] = strEscapeHTML($arr_row['client_user_name']);
 				}
-				$arr_data[] = $arr_row['client_name'];
+				$arr_data[] = strEscapeHTML($arr_row['client_name']);
 				if ($this->mode == static::CLIENT_USERS_MODE_CHILD_CHILD || $this->mode == static::CLIENT_USERS_MODE_PARENT_CHILD || $this->mode == static::CLIENT_USERS_MODE_ROOT_CHILD) {
-					$arr_data[] = $arr_row['user_name'];
+					$arr_data[] = strEscapeHTML($arr_row['user_name']);
 				}
 				$arr_data[] = $arr_row['token'];
 				$arr_data[] = date('d-m-Y H:i:s', strtotime($arr_row['date']));

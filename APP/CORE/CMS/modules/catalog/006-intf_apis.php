@@ -110,7 +110,7 @@ class intf_apis extends apis {
 						$str_limit_time = $arr_api['request_limit_amount'].' '.$arr_unit['name'];
 							
 						$return .= '<tr id="x:intf_apis:api_id-'.$api_id.'">
-							<td>'.$arr_api['name'].'</td>
+							<td>'.strEscapeHTML($arr_api['name']).'</td>
 							<td>'.$arr_api['request_limit_ip'].' / '.$str_limit_time.'</td>
 							<td>'.$arr_api['request_limit_global'].' / '.$str_limit_time.'</td>
 							<td>'.($arr_api['documentation_url'] ? '<a href="'.strEscapeHTML($arr_api['documentation_url']).'" target="_blank">'.strEscapeHTML($arr_api['documentation_url']).'</a>' : '<span class="icon" data-category="status">'.getIcon('min').'</span>').'</td>

@@ -184,7 +184,7 @@ class general extends base_module {
 				$arr_data = [];
 				$arr_data['id'] = 'x:general:label_id-'.$arr_row[0];
 				$arr_data[] = '<input name="label_item" value="'.$arr_row[0].'" type="radio" />';
-				$arr_data[] = $arr_row[0];
+				$arr_data[] = strEscapeHTML($arr_row[0]);
 				
 				for ($i = 1; $i < count($arr_sql_columns); $i++) {
 					

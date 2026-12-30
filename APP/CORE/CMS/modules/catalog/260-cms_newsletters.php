@@ -113,7 +113,7 @@ class cms_newsletters extends base_module {
 					foreach ($arr_templates as $arr_row) {
 						
 						$return .= '<tr id="x:cms_newsletters:template_id-'.$arr_row['id'].'">
-							<td class="max">'.$arr_row['name'].'</td>
+							<td class="max">'.strEscapeHTML($arr_row['name']).'</td>
 							<td><input type="button" class="data edit popup edit_template" value="edit" /><input type="button" class="data del msg del_template" value="del" /></td>
 						</tr>';
 					}
@@ -307,7 +307,7 @@ class cms_newsletters extends base_module {
 			} else {
 				
 				$res = DB::query("DELETE FROM ".DB::getTable('TABLE_EMAIL_ADDRESSES')."
-					WHERE email IN ('".implode("','", $arr_email)."')
+					WHERE email IN ('".implode("','", DBFunctions::arrEscape($arr_email))."')
 				");
 			}
 			
@@ -404,7 +404,7 @@ class cms_newsletters extends base_module {
 				$arr_data['id'] = 'x:cms_newsletters:id-'.$arr_row['id'].'';
 				
 				$arr_data[] = '<span class="icon">'.getIcon((!DBFunctions::unescapeAs($arr_row['draft'], DBFunctions::TYPE_BOOLEAN) ? 'tick' : 'min')).'</span>';
-				$arr_data[] = $arr_row['title'];
+				$arr_data[] = strEscapeHTML($arr_row['title']);
 				$arr_data[] = date('d-m-Y', strtotime($arr_row['date']));
 				$arr_data[] = $arr_row['recipients'];
 				$arr_data[] = $arr_row['bounces'];
@@ -444,8 +444,8 @@ class cms_newsletters extends base_module {
 				
 				$arr_data['id'] = 'x:cms_newsletters:email_address-'.$arr_row['email'];
 				
-				$arr_data[] = $arr_row['email'];
-				$arr_data[] = $arr_row['name'];
+				$arr_data[] = strEscapeHTML($arr_row['email']);
+				$arr_data[] = strEscapeHTML($arr_row['name']);
 				$arr_data[] = (DBFunctions::unescapeAs($arr_row['bounced'], DBFunctions::TYPE_BOOLEAN) ? '<span class="icon">'.getIcon('tick').'</span>' : '');
 				$arr_data[] = (DBFunctions::unescapeAs($arr_row['opt_out'], DBFunctions::TYPE_BOOLEAN) ? '<span class="icon">'.getIcon('tick').'</span>' : '');
 				$arr_data[] = '<input type="button" class="data edit popup edit_email_address" value="edit" /><input type="button" class="data del msg del_email_address" value="del" />';
@@ -507,7 +507,7 @@ class cms_newsletters extends base_module {
 		if ($method == "del" && (int)$id) {
 		
 			$res = DB::query("DELETE n FROM ".DB::getTable('TABLE_NEWSLETTERS')." n
-									WHERE n.id='".$id."'");
+									WHERE n.id = ".(int)$id."");
 			$this->message = true;
 		}
 		
@@ -521,7 +521,7 @@ class cms_newsletters extends base_module {
 		
 		if ($method == "update_template" && (int)$id) {
 											
-			$res = DB::query("UPDATE ".DB::getTable('TABLE_NEWSLETTERS_TEMPLATES')." SET name = '".DBFunctions::strEscape($_POST['name'])."', body = '".DBFunctions::strEscape($_POST['body'])."' WHERE id = ".$id."");
+			$res = DB::query("UPDATE ".DB::getTable('TABLE_NEWSLETTERS_TEMPLATES')." SET name = '".DBFunctions::strEscape($_POST['name'])."', body = '".DBFunctions::strEscape($_POST['body'])."' WHERE id = ".(int)$id."");
 				
 			$this->html = self::contentTabTemplates();
 			$this->message = true;
@@ -530,7 +530,7 @@ class cms_newsletters extends base_module {
 		if ($method == "del_template" && (int)$id) {
 		
 			$res = DB::query("DELETE nt FROM ".DB::getTable('TABLE_NEWSLETTERS_TEMPLATES')." nt
-									WHERE nt.id='".$id."'");
+									WHERE nt.id = ".(int)$id."");
 			$this->message = true;
 		}
 		
@@ -661,7 +661,7 @@ class cms_newsletters extends base_module {
 									AND eb.failed IS NULL
 									AND COALESCE(eb.count, 0) < 3
 									AND COALESCE(eb.date_postponed, 0) < NOW()
-									AND u.group_id IN (".implode(",", array_keys($arr_recipients)).")
+									AND u.group_id IN (".implode(",", arrParseRecursive(array_keys($arr_recipients), TYPE_INTEGER)).")
 			");
 									
 			while ($arr_row = $res->fetchAssoc()) {

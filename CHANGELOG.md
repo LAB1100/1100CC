@@ -95,4 +95,8 @@ Initial release.
 * LLMs: Extended class GenerateSitemap to include support for the 'llms.txt' principle, in addition to the existing 'robots.txt'. When generating a new sitemap, any relevant content for AI agents/LLMs is now seamlessly published and accessible through //domain/llms.txt.
 * Various fixes, modernisation, and overall streamlining.
 
+## VERSION 10.10.1
+
+* Various fixes, vulnerability patch, and general hardening, pre-10.11 release.
+
 ## VERSION x.x

@@ -91,9 +91,9 @@ class cms_object_interaction extends base_module {
 						}
 						$paths = array_unique($paths);
 						$return .= '<tr id="x:cms_object_interaction:stage_id-'.$row['id'].'">
-							<td>'.$row['name'].'</td>
-							<td><span class="info"><span class="icon" title="'.($paths ? implode("<br />", $paths) : getLabel("inf_none")).'">'.getIcon('info').'</span><span>'.count($paths).'</span></span></td>
-							<td><span class="info"><span class="icon" title="'.strEscapeHTML($row['stage_objects'] ?: getLabel("inf_none")).'">'.getIcon('info').'</span><span>'.(int)$row['count_stage_objects'].'</span></span></td>
+							<td>'.strEscapeHTML($row['name']).'</td>
+							<td><span class="info"><span class="icon" title="'.($paths ? FormatHTML::escapeTitle(implode("<br />", $paths), true) : getLabel("inf_none")).'">'.getIcon('info').'</span><span>'.count($paths).'</span></span></td>
+							<td><span class="info"><span class="icon" title="'.FormatHTML::escapeTitle($row['stage_objects'] ?: getLabel("inf_none"), true).'">'.getIcon('info').'</span><span>'.(int)$row['count_stage_objects'].'</span></span></td>
 							<td><input type="button" class="data edit popup edit_stage" value="edit" /><input type="button" class="data del msg del_stage" value="del" /></td>
 						</tr>';
 					}
@@ -134,8 +134,8 @@ class cms_object_interaction extends base_module {
 				<tbody>';
 					while ($row = $res->fetchAssoc()) {
 						$return .= '<tr id="x:cms_object_interaction:object_id-'.$row['id'].'">
-							<td>'.$row['name'].'</td>
-							<td><span class="info"><span class="icon" title="'.strEscapeHTML($row['stages']).'">'.getIcon('info').'</span><span>'.(int)$row['count_stages'].'</span></span></td>
+							<td>'.strEscapeHTML($row['name']).'</td>
+							<td><span class="info"><span class="icon" title="'.FormatHTML::escapeTitle($row['stages'], true).'">'.getIcon('info').'</span><span>'.(int)$row['count_stages'].'</span></span></td>
 							<td><input type="button" class="data edit popup edit_object" value="edit" /><input type="button" class="data del msg del_object" value="del" /></td>
 						</tr>';
 					}
@@ -151,9 +151,9 @@ class cms_object_interaction extends base_module {
 		$str_json = value2JSON($arr_stage_object);
 		
 		if ($arr_object['img']) {
-			$value_hotspot = '<img class="hotspot" src="'.$arr_object['img'].'" title="'.$arr_object['name'].'" />';
+			$value_hotspot = '<img class="hotspot" src="'.$arr_object['img'].'" title="'.FormatHTML::escapeTitle($arr_object['name']).'" />';
 		} else {
-			$value_hotspot = '<div class="hotspot'.($arr_object['shape'] ? ' '.$arr_object['shape'] : '').'" title="'.$arr_object['name'].'"></div>';
+			$value_hotspot = '<div class="hotspot'.($arr_object['shape'] ? ' '.$arr_object['shape'] : '').'" title="'.FormatHTML::escapeTitle($arr_object['name']).'"></div>';
 		}
 		
 		return '<div class="object" id="x:cms_object_interaction:stage_object-0">
@@ -388,7 +388,7 @@ class cms_object_interaction extends base_module {
 					</tr>
 					<tr>
 						<td>'.getLabel("lbl_script").' <span class="icon" title="'.getLabel("inf_object_interaction_script").'">'.getIcon('info').'</span></td>
-						<td><div class="hide-edit'.(!$arr['stage']['script'] ? ' hide' : '').'"><textarea name="script">'.$arr['stage']['script'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></td>
+						<td><div class="hide-edit'.(!$arr['stage']['script'] ? ' hide' : '').'"><textarea name="script">'.strEscapeHTML($arr['stage']['script']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></td>
 					</tr>
 				</table>
 				</form>';
@@ -465,11 +465,11 @@ class cms_object_interaction extends base_module {
 					</tr>
 					<tr>
 						<td>'.getLabel("lbl_script").'</td>
-						<td><div class="hide-edit'.(!$arr['script'] ? ' hide' : '').'"><textarea name="object[script]">'.$arr['script'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></td>
+						<td><div class="hide-edit'.(!$arr['script'] ? ' hide' : '').'"><textarea name="object[script]">'.strEscapeHTML($arr['script']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></td>
 					</tr>
 					<tr>
 						<td>'.getLabel("lbl_style").'</td>
-						<td><div class="hide-edit'.(!$arr['style'] ? ' hide' : '').'"><textarea name="object[style]">'.$arr['style'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_style').'">'.getIcon('equalizer').'</span></td>
+						<td><div class="hide-edit'.(!$arr['style'] ? ' hide' : '').'"><textarea name="object[style]">'.strEscapeHTML($arr['style']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_style').'">'.getIcon('equalizer').'</span></td>
 					</tr>
 					<tr>
 						<td>'.getLabel("lbl_effect_hover").'</td>
@@ -477,11 +477,11 @@ class cms_object_interaction extends base_module {
 					</tr>
 					<tr>
 						<td>'.getLabel("lbl_script_hover").'</td>
-						<td><div class="hide-edit'.(!$arr['script_hover'] ? ' hide' : '').'"><textarea name="object[script_hover]">'.$arr['script_hover'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></td>
+						<td><div class="hide-edit'.(!$arr['script_hover'] ? ' hide' : '').'"><textarea name="object[script_hover]">'.strEscapeHTML($arr['script_hover']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></td>
 					</tr>
 					<tr>
 						<td>'.getLabel("lbl_style_hover").'</td>
-						<td><div class="hide-edit'.(!$arr['style_hover'] ? ' hide' : '').'"><textarea name="object[style_hover]">'.$arr['style_hover'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_style').'">'.getIcon('equalizer').'</span></td>
+						<td><div class="hide-edit'.(!$arr['style_hover'] ? ' hide' : '').'"><textarea name="object[style_hover]">'.strEscapeHTML($arr['style_hover']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_style').'">'.getIcon('equalizer').'</span></td>
 					</tr>
 				</table>
 				</form>';
@@ -547,7 +547,7 @@ class cms_object_interaction extends base_module {
 					zoom_levels = ".(int)$_POST['zoom_levels'].",
 					zoom_level_default = ".(int)$_POST['zoom_level_default'].",
 					script = '".DBFunctions::strEscape($_POST["script"])."'
-				WHERE id = ".$id."");
+				WHERE id = ".(int)$id."");
 				
 			self::handleStageObjects($id, $_POST['objects']);
 			
@@ -604,7 +604,7 @@ class cms_object_interaction extends base_module {
 								class = '".DBFunctions::strEscape($_POST["class"])."',
 								redirect_page_id = ".(int)$_POST["redirect_page_id"].",
 								body = '".DBFunctions::strEscape($_POST["body"])."'
-							WHERE id = ".$id."");
+							WHERE id = ".(int)$id."");
 				
 			$this->html = self::contentTabObjects();
 			$this->message = true;
@@ -622,7 +622,7 @@ class cms_object_interaction extends base_module {
 	private static function handleStageObjects($stage_id, $arr_objects) {
 		
 		$res = DB::query("DELETE FROM ".DB::getTable("DEF_OBJECT_INTERACTION_OBJECT_LINK")."
-							WHERE object_interaction_stage_id = ".$stage_id."");
+							WHERE object_interaction_stage_id = ".(int)$stage_id."");
 							
 		set_time_limit(0);
 		
@@ -656,7 +656,7 @@ class cms_object_interaction extends base_module {
 		
 		$arr = self::getStageSet($stage_id);
 				
-		$path = Settings::get('object_interaction_stage_tiles_path').'stage_'.$stage_id.'/';
+		$path = Settings::get('object_interaction_stage_tiles_path').'stage_'.(int)$stage_id.'/';
 
 		if (is_dir($path)) {
 			FileStore::deleteDirectoryTree($path);
@@ -684,8 +684,6 @@ class cms_object_interaction extends base_module {
 		
 		$resize = new ImageResize();
 		$resize->resize(DIR_ROOT_STORAGE.SITE_NAME.$arr['stage']['img'], $path.'background.jpg', ($ratio_min*$w)/8, false);
-
-		imagedestroy($res); 
 	}
 	
 	private static function getObjectEffects($hover_effects = false) {
@@ -735,7 +733,7 @@ class cms_object_interaction extends base_module {
 		
 		$res = DB::query("SELECT oi_s.*
 								FROM  ".DB::getTable("DEF_OBJECT_INTERACTION_STAGES")." AS oi_s
-							".((int)$stage_id ? "WHERE oi_s.id = ".$stage_id."" : "")."
+							".((int)$stage_id ? "WHERE oi_s.id = ".(int)$stage_id."" : "")."
 							ORDER BY name");
 								
 		while($row = $res->fetchAssoc()) {

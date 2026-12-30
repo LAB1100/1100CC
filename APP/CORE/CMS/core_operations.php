@@ -601,8 +601,14 @@
 		
 	function isPath($str_path) {
 	
-		return ($str_path ? file_exists($str_path) : false);
+		return ($str_path && !str_contains($str_path, "\0") ? file_exists($str_path) : false); // Could also be content instead of a path: check for NUL bytes
 	}
+	
+	function isFile($str_path) {
+	
+		return ($str_path && !str_contains($str_path, "\0") ? is_file($str_path) : false);
+	}
+	
 	function isResource($file) {
 	
 		return is_resource($file);
@@ -804,9 +810,13 @@
 		return hash('md5', $value);
 	}
 	
-	function value2Hash($value) {
+	function value2Hash($value, $str_key = null) {
 		
 		$value = (is_array($value) || is_object($value) ? serialize($value) : $value);
+		
+		if ($str_key !== null) { // Keyed, the hash proves knowledge of the key
+			return hash_hmac('sha256', $value, $str_key);
+		}
 
 		return hash('md5', $value);
 	}
@@ -1489,7 +1499,7 @@
 	
 	function arrInsert(&$arr, $pos, $arr_insert, $do_before = false) {
 		
-		if (is_integer($pos)) {
+		if (is_int($pos)) {
 			
 			$num_pos = $pos + 1;
 			array_splice($arr, $num_pos, 0, $arr_insert);
@@ -1762,12 +1772,12 @@
 	
 	function createDate($date) {
 		
-		return '<time class="date"><span>'.implode('</span><span>', explode(',', date('d,M,Y', (is_integer($date) ? $date : strtotime($date))))).'</span></time>';
+		return '<time class="date"><span>'.implode('</span><span>', explode(',', date('d,M,Y', (is_int($date) ? $date : strtotime($date))))).'</span></time>';
 	}
 	
 	function createTime($date) {
 		
-		return '<time class="time"><span>'.implode('</span><span>', explode(',', date('H,:,i', (is_integer($date) ? $date : strtotime($date))))).'</span></time>';
+		return '<time class="time"><span>'.implode('</span><span>', explode(',', date('H,:,i', (is_int($date) ? $date : strtotime($date))))).'</span></time>';
 	}
 
 	function parseBody($body, $arr_options = []) {

@@ -105,13 +105,13 @@ class intf_pages extends pages {
 							$return .= '<span class="icon'.($arr_row['publish'] ? ' selected' : '').'" title="'.($arr_row['publish'] ? getLabel('inf_publish_in_header') : getLabel('inf_publish_in_header_not')).'">'.getIcon('globe').'</span>';
 							$return .= '<span class="icon'.($arr_row['clearance'] ? ' selected' : '').'" title="'.($arr_row['clearance'] ? getLabel('inf_clearance_required') : getLabel('inf_clearance_required_not')).'">'.getIcon('clearance').'</span>';
 							if ($arr_row['url']) {
-								$return .= '<span class="icon selected" title="URL: '.$arr_row['url'].'">'.getIcon('link').'</span>';
+								$return .= '<span class="icon selected" title="URL: '.FormatHTML::escapeTitle($arr_row['url']).'">'.getIcon('link').'</span>';
 							}
 							$return .= '</div>';
 							if (!$arr_row['url']) {
 								$return .= '<div class="object-info vertical">';
-								$return .= '<span class="icon'.($arr_row['master_name'] ? ' selected' : '').'" title="'.getLabel('lbl_master_page').': <br />'.($arr_row['master_name'] ?: getLabel('inf_none')).'">'.getIcon('pages').'</span>';
-								$return .= '<span class="icon'.($arr_row['installed'] ? ' selected' : '').'" title="'.getLabel('lbl_modules_installed').': <br />'.($arr_row['installed'] ?: getLabel('inf_none')).'">'.getIcon('modules').'</span><span class="modules-count selected">'.$arr_row['module_count'].'</span>';
+								$return .= '<span class="icon'.($arr_row['master_name'] ? ' selected' : '').'" title="'.getLabel('lbl_master_page').': <br />'.(FormatHTML::escapeTitle($arr_row['master_name']) ?: getLabel('inf_none')).'">'.getIcon('pages').'</span>';
+								$return .= '<span class="icon'.($arr_row['installed'] ? ' selected' : '').'" title="'.getLabel('lbl_modules_installed').': <br />'.(FormatHTML::escapeTitle($arr_row['installed'], true) ?: getLabel('inf_none')).'">'.getIcon('modules').'</span><span class="modules-count selected">'.$arr_row['module_count'].'</span>';
 								$return .= '</div>';
 							}
 							$return .= '<div class="object-info del-edit">'.(!$arr_row['is_fallback'] && !$arr_row['is_index'] ? '<input type="button" class="data del msg page_del" value="del" />' : '').'<input type="button" class="data edit popup page_edit" value="edit" /></div>
@@ -544,11 +544,11 @@ class intf_pages extends pages {
 					</li>
 					<li>
 						<label>'.getLabel('lbl_html').'</label>
-						<div><div class="hide-edit'.(!$arr['html'] ? ' hide' : '').'"><textarea name="html">'.$arr['html'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_html').'">'.getIcon('html').'</span></div>
+						<div><div class="hide-edit'.(!$arr['html'] ? ' hide' : '').'"><textarea name="html">'.strEscapeHTML($arr['html']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_html').'">'.getIcon('html').'</span></div>
 					</li>
 					<li>
 						<label>'.getLabel('lbl_script').'</label>
-						<div><div class="hide-edit'.(!$arr['script'] ? ' hide' : '').'"><textarea name="script">'.$arr['script'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></div>
+						<div><div class="hide-edit'.(!$arr['script'] ? ' hide' : '').'"><textarea name="script">'.strEscapeHTML($arr['script']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></div>
 					</li>
 					<li>
 						<label>'.getLabel('lbl_publish').'</label>

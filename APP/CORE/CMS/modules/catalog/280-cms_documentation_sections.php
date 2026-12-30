@@ -150,7 +150,7 @@ class cms_documentation_sections extends base_module {
 		foreach ($arr_documentation_section_ids as $documentation_section_id) {
 			
 			$arr_documentation_section = $arr_documentation_sections[$documentation_section_id];
-			$elm_section = '<input type="text" value="'.$arr_documentation_section['title'].'" disabled /><input type="button" class="data edit popup edit_documentation_section" value="edit" /><input type="button" class="data del msg del_documentation_section" value="del" />';
+			$elm_section = '<input type="text" value="'.strEscapeHTML($arr_documentation_section['title']).'" disabled /><input type="button" class="data edit popup edit_documentation_section" value="edit" /><input type="button" class="data del msg del_documentation_section" value="del" />';
 						
 			if ($arr_documentation_section['child_section_ids']) {
 				

@@ -433,8 +433,6 @@ class FileGet {
 		
 		$this->arr_request = curl_getinfo($curl);
 		
-		curl_close($curl);
-		
 		if ($this->str_url_redirect !== null && $this->num_redirect > 0) {
 			$result = $this->checkExternalSourceRedirect();
 		}
@@ -466,8 +464,6 @@ class FileGet {
 		$this->arr_request = curl_getinfo($curl);
 		
 		curl_multi_remove_handle($mh, $curl);
-		
-		curl_close($curl);
 		
 		curl_multi_close($mh);
 		

@@ -249,11 +249,11 @@ class dashboard extends base_module {
 					$del = true;
 				}
 				
-			} else if ($value['attr']) {
+			} else if ($value['attr'] === 'min') {
 			
-				$attr = DBFunctions::strEscape($value['attr']);
+				$attr = 'min';
 			
-				if ((bool)$value['val'] != DBFunctions::unescapeAs($arr_row[$value['attr']], DBFunctions::TYPE_BOOLEAN)) {
+				if ((bool)$value['val'] != DBFunctions::unescapeAs($arr_row[$attr], DBFunctions::TYPE_BOOLEAN)) {
 				
 					$res = DB::query("INSERT INTO ".DB::getTable('TABLE_DASHBOARD_WIDGET_DATA')."
 						(dashboard_id, module_id, method, user_id, ".$attr.")

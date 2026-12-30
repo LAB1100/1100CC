@@ -52,9 +52,10 @@ class account extends base_module {
 			$return .= '<h1>Account Setup</h1>
 			<form id="f:account:account_update-0" autocomplete="on">
 				<fieldset><ul>
-					<li><label>'.getLabel('lbl_name_display').'</label>'.($this->arr_variables['allow_name'] ? '<input name="name" type="text" value="'.$_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['name'].'" />' : '<span>'.$_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['name'].'</span>').'</li>
-					<li><label>'.getLabel('lbl_username').'</label>'.($this->arr_variables['allow_uname'] ? '<input name="uname" type="text" value="'.$_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['uname'].'" />' : '<span>'.$_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['uname'].'</span>').'</li>
-					<li><label>'.getLabel('lbl_email').'</label><input name="email" type="text" value="'.$_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['email'].'" /></li>
+					<li><label>'.getLabel('lbl_name_display').'</label>'.($this->arr_variables['allow_name'] ? '<input name="name" type="text" value="'.strEscapeHTML($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['name']).'" />' : '<span>'.strEscapeHTML($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['name']).'</span>').'</li>
+					<li><label>'.getLabel('lbl_username').'</label>'.($this->arr_variables['allow_uname'] ? '<input name="uname" type="text" value="'.strEscapeHTML($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['uname']).'" />' : '<span>'.strEscapeHTML($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['uname']).'</span>').'</li>
+					<li><label>'.getLabel('lbl_email').'</label><input name="email" type="text" value="'.strEscapeHTML($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['email']).'" /></li>
+					<li><label>'.getLabel('lbl_password_current').'</label><input name="password_current" type="password" autocomplete="current-password" /></li>
 					'.($arr_languages ? '<li><label>'.getLabel('lbl_language').'</label>'.self::createLanguageMenu($arr_languages, $_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['lang_code']).'</li>' : '').'
 					<li><label>'.getLabel('lbl_password').'</label><input name="password" id="password" type="password" autocomplete="off" /></li>
 					<li><label>'.getLabel('lbl_confirmation').'</label><input name="password_confirm" type="password" /></li>';
@@ -94,7 +95,15 @@ class account extends base_module {
 		// QUERY
 		
 		if ($method == "account_update") {
-		
+			
+			$arr_user = $_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')];
+			
+			$is_identity_change = ($_POST['password'] || $_POST['email'] != $arr_user['email'] || ($this->arr_variables['allow_uname'] && $_POST['uname'] != $arr_user['uname']));
+			
+			if ($is_identity_change && !HomeLogin::checkPassword($_POST['password_current'])) {
+				error(getLabel('msg_account_password_current_incorrect'), TROUBLE_ERROR, LOG_CLIENT);
+			}
+			
 			if ($_POST['password']) {
 				
 				if ($_POST['password'] != $_POST['password_confirm']) {
@@ -115,6 +124,10 @@ class account extends base_module {
 			$str_url = SiteStartEnvironment::getModuleURL($this->mod_id, false, 0, false).'update/';
 									
 			$update_user = user_management::updateUser($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['id'], true, $arr_update, $_POST['password'], $str_url);
+			
+			if ($_POST['password']) {
+				HomeLogin::renewLogin();
+			}
 			
 			if ($_POST['lang_code']) {
 				

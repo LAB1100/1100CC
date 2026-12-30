@@ -805,7 +805,7 @@ class cms_jobs extends base_module {
 
 			$time = DBFunctions::numTimeNow();
 
-			if (is_integer($time)) { // If no precision, make sure the Job does not run in this same second; this allows us to catch the true state of things for the current second as well
+			if (is_int($time)) { // If no precision, make sure the Job does not run in this same second; this allows us to catch the true state of things for the current second as well
 				time_sleep_until($time + 1);
 			}
 			

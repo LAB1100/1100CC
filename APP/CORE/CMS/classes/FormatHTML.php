@@ -138,7 +138,7 @@ class FormatHTML {
 
 		$func_walk = function ($element) use (&$func_walk) {
 			
-			foreach ($element->childNodes as $child) {
+			foreach (iterator_to_array($element->childNodes) as $child) { // The list is live and stops at a replaced node
 				
 				$str_node = $child->nodeName;
 				
@@ -170,6 +170,8 @@ class FormatHTML {
 				
 						if (($this->arr_sanitise['attributes'][$str_attribute] ?? null) === 'url' && !static::isSanitationSafeURL($attribute->nodeValue)) {
 							$child->removeAttributeNode($attribute);
+						} else if ($str_attribute === 'title' && strpos($attribute->nodeValue, '<') !== false) { // Tooltips show a title as HTML
+							$child->setAttribute('title', strEscapeHTML($attribute->nodeValue));
 						}
 					}
 				}
@@ -413,6 +415,30 @@ class FormatHTML {
 		return $pee;
 	}
 
+	public static function escapeTitle($str, $do_format = false) {
+		
+		// Tooltips use titles as HTML
+		
+		$str = strEscapeHTML($str);
+		
+		if ($do_format) { // Keep plain tags that are e.g. used to combine values
+			$str = preg_replace('/&lt;(\/?(?:br|strong|ul|li|label|span)(?: \/)?)&gt;/', '<$1>', $str);
+		}
+		
+		return strEscapeHTML($str);
+	}
+	
+	public static function sanitiseName($str_name) {
+		
+		if (!$str_name || strpos($str_name, '<') === false) {
+			return $str_name;
+		}
+		
+		// Keep plain formatting tags (without attributes) and a '<' that cannot open a tag. Also escape a '<' before '[' or at the end, the tag could follow when containers are removed or names are combined
+		
+		return preg_replace('/<(?![\s\d=<-]|\/?(?:b|i|u|s|em|strong|small|sub|sup|del|mark|cite|q|br|p|div|span)\s*\/?>)/i', '&lt;', $str_name);
+	}
+	
 	public static function getSanitationValues() {
 		
 		$arr_elements = [

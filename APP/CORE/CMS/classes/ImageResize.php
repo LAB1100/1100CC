@@ -126,7 +126,7 @@ class ImageResize {
 				break;
 		}
 		
-		imagedestroy($this->img);
+		$this->img = null;
 		
 		if ($this->str_path_destination === null) {
 			return ob_get_clean();

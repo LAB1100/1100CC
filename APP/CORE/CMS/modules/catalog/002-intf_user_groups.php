@@ -63,9 +63,9 @@ class intf_user_groups extends user_groups {
 								}
 							}
 							$return .= '<tr id="x:intf_user_groups:users_id-'.$row['id'].'">
-								<td>'.$row['name'].'</td>
-								<td>'.($row['parent_name'] ?: getLabel('lbl_none')).'</td>
-								<td><span class="info"><span class="icon" title="'.(count($arr_directories) ? implode('<br />', $arr_directories) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_directories).'</span></span></td>
+								<td>'.strEscapeHTML($row['name']).'</td>
+								<td>'.(strEscapeHTML($row['parent_name']) ?: getLabel('lbl_none')).'</td>
+								<td><span class="info"><span class="icon" title="'.(count($arr_directories) ? FormatHTML::escapeTitle(implode('<br />', $arr_directories), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_directories).'</span></span></td>
 								<td>';
 								
 								$arr_locations = self::userLocationSearch($arr_database_locations, $row['id']);
@@ -215,7 +215,7 @@ class intf_user_groups extends user_groups {
 												<td><span class="icon">'.getIcon('leftright-arrow-right').'</span></td>
 												<td><select name="to_table[]" id="y:intf_user_groups:get_to_columns-1">'.self::createLinkDropdown($arr_link_tables, $arr_row['to_table']).'</select></td>
 												<td><select name="to_column[]">'.self::createLinkDropdown(self::getLinkColumns($arr_row['to_table']), $arr_row['to_column']).'</select></td>
-												<td><input type="text" name="virtual_name[]" value="'.$arr_row['virtual_name'].'" /></td>
+												<td><input type="text" name="virtual_name[]" value="'.strEscapeHTML($arr_row['virtual_name']).'" /></td>
 												<td><select name="get_column[]">'.self::createLinkDropdown(self::getLinkColumns($arr_row['to_table']), $arr_row['get_column']).'</select></td>
 												<td><input type="button" class="data add" value="add" /><input type="button" class="data del" value="del" /></td>
 											</tr>';

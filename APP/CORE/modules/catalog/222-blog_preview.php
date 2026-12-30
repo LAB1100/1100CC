@@ -76,7 +76,7 @@ class blog_preview extends base_module {
 				foreach ($arr_blog_posts as $arr_blog_post) {
 					
 					$title = Labels::parseTextVariables($arr_blog_post['title']);
-					$return .= '<li><a title="'.strEscapeHTML($title).'" href="'.SiteStartEnvironment::getModuleURL($arr_link['id'], $arr_link['page_name'], $arr_link['sub_dir']).$arr_blog_post['id'].'/'.str2URL($title).'"><span></span><span>'.strEscapeHTML($title).'</span></a></li>';
+					$return .= '<li><a title="'.FormatHTML::escapeTitle($title).'" href="'.SiteStartEnvironment::getModuleURL($arr_link['id'], $arr_link['page_name'], $arr_link['sub_dir']).$arr_blog_post['id'].'/'.str2URL($title).'"><span></span><span>'.strEscapeHTML($title).'</span></a></li>';
 				}
 				
 			$return .= '</ul>';
@@ -89,7 +89,7 @@ class blog_preview extends base_module {
 			
 				foreach ($arr_blog_post_comments as $arr_comment) {
 					
-					$return .= '<li><a title="'.strEscapeHTML($arr_comment['name']).' on '.date('d-m-y H:i', strtotime($arr_comment['added'])).'" href="'.SiteStartEnvironment::getModuleURL($arr_link['id'], $arr_link['page_name'], $arr_link['sub_dir']).$arr_comment['blog_post_id'].'/'.str2URL(Labels::parseTextVariables($arr_comment['blog_post_title'])).'#'.$arr_comment['id'].'">
+					$return .= '<li><a title="'.FormatHTML::escapeTitle($arr_comment['name']).' on '.date('d-m-y H:i', strtotime($arr_comment['added'])).'" href="'.SiteStartEnvironment::getModuleURL($arr_link['id'], $arr_link['page_name'], $arr_link['sub_dir']).$arr_comment['blog_post_id'].'/'.str2URL(Labels::parseTextVariables($arr_comment['blog_post_title'])).'#'.$arr_comment['id'].'">
 						<span></span>
 						<span><span>'.strEscapeHTML($arr_comment['name']).':</span><span>'.strEscapeHTML($arr_comment['body']).'</span></span></a>
 					</li>';

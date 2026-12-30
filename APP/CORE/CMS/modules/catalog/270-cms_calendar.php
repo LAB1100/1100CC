@@ -107,7 +107,7 @@ class cms_calendar extends base_module {
 						}
 
 						$arr_classes = array_filter([(($cur_day < 1 || $cur_day > $days_in_month) ? 'day-outside-month' : ''), ($cur_date == date('Y-m-d') ? 'today active' : '')]);
-						$return .= '<td'.($arr_names ? ' title="'.strEscapeHTML(implode('<br />', $arr_names)).'"' : '').($arr_classes ? ' class="'.implode(" ", $arr_classes).'"' : '').'><div class="indicator'.($arr_events_date ? ' active' : '').'">'.(count($arr_events_date) ?: '').'</div>'.($str_colors ? '<ul class="colors">'.$str_colors.'</ul>' : '').date("d", $cur_time).'<input type="hidden" id="y:cms_calendar:view_day-'.$cur_time.'" value="'.$cur_time.'" /></td>';
+						$return .= '<td'.($arr_names ? ' title="'.FormatHTML::escapeTitle(implode('<br />', $arr_names), true).'"' : '').($arr_classes ? ' class="'.implode(" ", $arr_classes).'"' : '').'><div class="indicator'.($arr_events_date ? ' active' : '').'">'.(count($arr_events_date) ?: '').'</div>'.($str_colors ? '<ul class="colors">'.$str_colors.'</ul>' : '').date("d", $cur_time).'<input type="hidden" id="y:cms_calendar:view_day-'.$cur_time.'" value="'.$cur_time.'" /></td>';
 					}
 								
 				$return .= '</tr>';
@@ -149,7 +149,7 @@ class cms_calendar extends base_module {
 				</tr>
 			</thead><tbody>';
 			foreach ($arr_events as $value) {
-				$return .= '<tr id="x:cms_calendar:event-'.$value['id'].'"><td style="background-color: #'.$value['color'].';"></td><td>'.date('H:i', strtotime($value['date'])).' - '.date('H:i', strtotime($value['date_end'])).'</td><td>'.$value['name'].'</td><td><input type="button" class="data edit popup edit" value="edit" /><input type="button" class="data del msg del" value="del" /></td></tr>';
+				$return .= '<tr id="x:cms_calendar:event-'.$value['id'].'"><td style="background-color: #'.$value['color'].';"></td><td>'.date('H:i', strtotime($value['date'])).' - '.date('H:i', strtotime($value['date_end'])).'</td><td>'.strEscapeHTML($value['name']).'</td><td><input type="button" class="data edit popup edit" value="edit" /><input type="button" class="data del msg del" value="del" /></td></tr>';
 			}
 			$return .= '</tbody>
 		</table>';
@@ -271,7 +271,7 @@ class cms_calendar extends base_module {
 				}
 				
 				foreach (($arr_event_set['relation_users'] ?: []) as $key => $arr_user) {
-					$arr_event_set_relation_users[$key] = $arr_user['user_name'];
+					$arr_event_set_relation_users[$key] = strEscapeHTML($arr_user['user_name']);
 				}
 												
 				$mode = "update";
@@ -348,7 +348,7 @@ class cms_calendar extends base_module {
 			
 			$arr = [];
 			foreach ($arr_users as $row) {
-				$arr[] = ['id' => $row['id'], 'label' => $row['name'], 'value' => $row['name']];
+				$arr[] = ['id' => $row['id'], 'label' => strEscapeHTML($row['name']), 'value' => strEscapeHTML($row['name'])];
 			}
 
 			$this->html = $arr;

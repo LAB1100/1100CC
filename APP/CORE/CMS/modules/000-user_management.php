@@ -54,9 +54,9 @@ class user_management extends base_module {
 				$key = generateRandomString(20);
 				
 				$res = DB::query("INSERT INTO ".DB::getTable('TABLE_USER_ACCOUNT_KEY')."
-					(user_id, passkey)
+					(user_id, passkey, date)
 						VALUES
-					(".(int)$id.", '".DBFunctions::strEscape($key)."')
+					(".(int)$id.", '".DBFunctions::strEscape($key)."', ".DBFunctions::dateTimeNow().")
 				");
 				
 				if ($use_confirmation) {
@@ -118,7 +118,7 @@ class user_management extends base_module {
 					".($arr_user['uname'] ? ", uname = '".DBFunctions::strEscape($arr_user['uname'])."'" : "")."
 					".($arr_user['email'] && !$use_confirmation ? ", email = '".DBFunctions::strEscape($arr_user['email'])."'" : "")."
 					".($arr_user['parent_id'] ? ", parent_id = ".(int)$arr_user['parent_id']."" : "")."
-					".($str_password ? ", passhash = '".DBFunctions::strEscape(generateHash($str_password))."'" : "")."
+					".($str_password ? ", passhash = '".DBFunctions::strEscape(generateHash($str_password))."', login_identifier = NULL" : "")."
 				WHERE id = ".(int)$id."
 			");
 		} catch (Exception $e) {
@@ -138,10 +138,10 @@ class user_management extends base_module {
 					$key = generateRandomString(20);
 					
 					$res = DB::query("INSERT INTO ".DB::getTable('TABLE_USER_ACCOUNT_KEY')."
-						(user_id, passkey, email_new)
+						(user_id, passkey, email_new, date)
 							VALUES
-						(".(int)$id.", '".DBFunctions::strEscape($key)."', '".DBFunctions::strEscape($arr_user['email'])."')
-						".DBFunctions::onConflict('user_id', ['passkey', 'email_new'])."
+						(".(int)$id.", '".DBFunctions::strEscape($key)."', '".DBFunctions::strEscape($arr_user['email'])."', ".DBFunctions::dateTimeNow().")
+						".DBFunctions::onConflict('user_id', ['passkey', 'email_new', 'date'])."
 					");
 														
 					self::sendMailConfirmation('update', $id, $mail_account);
@@ -153,10 +153,10 @@ class user_management extends base_module {
 					$key = generateRandomString(20);
 					
 					$res = DB::query("INSERT INTO ".DB::getTable('TABLE_USER_ACCOUNT_KEY')."
-						(user_id, passkey)
+						(user_id, passkey, date)
 							VALUES
-						(".(int)$id.", '".DBFunctions::strEscape($key)."')
-						".DBFunctions::onConflict('user_id', ['passkey'])."
+						(".(int)$id.", '".DBFunctions::strEscape($key)."', ".DBFunctions::dateTimeNow().")
+						".DBFunctions::onConflict('user_id', ['passkey', 'date'])."
 					");
 				}
 				
@@ -235,10 +235,10 @@ class user_management extends base_module {
 		DB::setConnection(DB::CONNECT_CMS);
 		
 		$res = DB::query("INSERT INTO ".DB::getTable('TABLE_USER_ACCOUNT_KEY')."
-			(user_id, passkey)
+			(user_id, passkey, date)
 				VALUES
-			(".(int)$user_id.", '".DBFunctions::strEscape($key)."')
-			".DBFunctions::onConflict('user_id', ['passkey'])."
+			(".(int)$user_id.", '".DBFunctions::strEscape($key)."', ".DBFunctions::dateTimeNow().")
+			".DBFunctions::onConflict('user_id', ['passkey', 'date'])."
 		");
 		
 		DB::setConnection();
@@ -325,6 +325,10 @@ class user_management extends base_module {
 			
 			$arr_database_table_column = explode('.', $key);
 			
+			if (preg_match('/\W/', $arr_database_table_column[2])) { // Used as column name
+				continue;
+			}
+			
 			switch ($arr_columns_info[$key]['DATA_TYPE']) {
 				case 'datetime':
 					$value = date('Y-m-d h:i:s', strtotime($value));
@@ -370,7 +374,7 @@ class user_management extends base_module {
 					
 					foreach ($arr_values as $key => $value) {
 						
-						$arr_sql_values[$key] = '('.(int)$id.', '.$value.')';
+						$arr_sql_values[$key] = "(".(int)$id.", '".$value."')";
 					}
 					
 					$res = DB::query("INSERT INTO ".$sql_to_table."
@@ -384,7 +388,7 @@ class user_management extends base_module {
 				$del = DB::query("DELETE
 						FROM ".$sql_to_table."
 					WHERE ".$sql_to_column." = ".(int)$id."
-						".($has_data ? "AND ".$sql_get_column." NOT IN (".implode(',', $arr_values).")" : "")."
+						".($has_data ? "AND ".$sql_get_column." NOT IN ('".implode("','", $arr_values)."')" : "")."
 				");
 			} else {
 
@@ -504,7 +508,7 @@ class user_management extends base_module {
 			WHERE ".($enabled ?: "TRUE")."
 				".($value ? "AND ".$sql_value : "")."
 				".($arr_limit ? "AND (".implode($sql_operator, $arr_limit).")" : "")."
-				".($arr_options['arr_filter'] ? "AND u.id IN (".implode(",", $arr_options['arr_filter']).")" : "")."
+				".($arr_options['arr_filter'] ? "AND u.id IN (".implode(",", arrParseRecursive($arr_options['arr_filter'], TYPE_INTEGER)).")" : "")."
 			ORDER BY u.name
 			".($num_limit ? "LIMIT ".(int)$num_limit : "")
 		);
@@ -519,7 +523,7 @@ class user_management extends base_module {
 	
 	public static function checkUserIds($user_id, $other_id, $parent_or_group) {
 		
-		$sql_user_id = (is_array($user_id) ? "IN (".arrParseRecursive($user_id, TYPE_INTEGER).")" : "= ".(int)$user_id);
+		$sql_user_id = (is_array($user_id) ? "IN (".implode(',', arrParseRecursive($user_id, TYPE_INTEGER)).")" : "= ".(int)$user_id);
 		
 		if ($parent_or_group == 'parent') {
 			

@@ -14,7 +14,7 @@ class CombineJSCSS {
 	public static function combine($arr_files, $arr_modules, $type, $ie_tag) {
 		
 		$create_archive = getLabel('caching', 'D', true);
-		$ie_tag = preg_replace('/[^0-9_]/', '', $ie_tag);
+		$ie_tag = (preg_match('/^[0-9]+_[0-9]+$/', $ie_tag) ? $ie_tag : '');
 		$cur_ie_tag = (isset($_SERVER['HTTP_IF_NONE_MATCH']) ? trim($_SERVER['HTTP_IF_NONE_MATCH'], '"') : false);
 		
 		if ($ie_tag) {
@@ -93,12 +93,17 @@ class CombineJSCSS {
 			}
 		}
 				
-		Response::sendFileHeaders($code, false, [
+		$arr_headers = [
 			'Content-Type: '.($type == SiteStartEnvironment::MATERIAL_JS ? 'application/javascript': 'text/css'),
 			'ETag: "'.$ie_tag.'"',
-			'Cache-Control: max-age='.self::$cache_length,
-			'1100CC-Cached: '.(int)$create_archive
-		]);
+			'Cache-Control: max-age='.self::$cache_length
+		];
+
+		if (Response::$is_static) {
+			$arr_headers[] = '1100CC-Cached: '.(int)$create_archive;
+		}
+
+		Response::sendFileHeaders($code, false, $arr_headers);
 		
 		echo $code;
 	}

@@ -163,11 +163,11 @@ class cms_media extends base_module {
 			
 			$return_file = '<li>
 				<label>'.getLabel('lbl_label').'</label>
-				<div><input name="label" type="text" value="'.$arr_media_item['label'].'" placeholder="'.($mode == 'multi_update' ? getLabel('lbl_unchanged') : getLabel('lbl_filename')).'"></div>
+				<div><input name="label" type="text" value="'.strEscapeHTML($arr_media_item['label']).'" placeholder="'.($mode == 'multi_update' ? getLabel('lbl_unchanged') : getLabel('lbl_filename')).'"></div>
 			</li>
 			<li>		
 				<label>'.getLabel('lbl_description').'</label>		
-				<div><textarea name="description"'.($mode == 'multi_update' ? ' placeholder="'.getLabel('lbl_unchanged').'"' : '').'>'.$arr_media_item['description'].'</textarea></div>
+				<div><textarea name="description"'.($mode == 'multi_update' ? ' placeholder="'.getLabel('lbl_unchanged').'"' : '').'>'.strEscapeHTML($arr_media_item['description']).'</textarea></div>
 			</li>
 			<li class="sizing hide">		
 				<label>'.getLabel('lbl_size_max').'</label>		
@@ -259,11 +259,11 @@ class cms_media extends base_module {
 					<div class="record"><dl>
 						<div>
 							<dt>'.getLabel('lbl_label').'</dt>
-							<dd>'.$arr_media['label'].'</dd>
+							<dd>'.strEscapeHTML($arr_media['label']).'</dd>
 						</div>
 						<div>
 							<dt>'.getLabel('lbl_type').'</dt>
-							<dd>'.$arr_media['type'].'</dd>
+							<dd>'.strEscapeHTML($arr_media['type']).'</dd>
 						</div>
 						<div>
 							<dt>'.getLabel('lbl_size').'</dt>
@@ -433,9 +433,9 @@ class cms_media extends base_module {
 				if ($method == 'data_select') {
 					$arr_data[] = '<input name="media_item" value="'.$arr_row['id'].'" type="radio" />';
 				}				
-				$arr_data[] = $arr_row['label'];
+				$arr_data[] = strEscapeHTML($arr_row['label']);
 				$arr_tmp = explode('/', $arr_row['type']);
-				$arr_data[] = $arr_tmp[1];
+				$arr_data[] = strEscapeHTML($arr_tmp[1]);
 				$arr_data[] = bytes2String($arr_row['size']);
 				
 				if ($method == 'data') {
@@ -451,7 +451,7 @@ class cms_media extends base_module {
 					$arr_data[] = '<span class="info"><span class="icon" title="'.strEscapeHTML(($arr_str_locations ? implode('<br />', $arr_str_locations) : getLabel('inf_none'))).'">'.getIcon('info').'</span><span>'.(int)$location_count.'</span></span>';
 				}
 				
-				$arr_data[] = $arr_row['tags'];
+				$arr_data[] = strEscapeHTML($arr_row['tags']);
 				
 				if ($method == 'data') {
 					$arr_data[] = '<input type="button" class="data edit popup edit" value="edit" /><input type="button" class="data del msg del" value="del" /><input class="multi" value="'.$arr_row['id'].'" type="checkbox" />';

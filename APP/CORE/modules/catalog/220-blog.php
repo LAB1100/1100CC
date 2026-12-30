@@ -51,21 +51,7 @@ class blog extends base_module {
 	}
 	
 	public function contents() {
-		
-		if ($this->arr_query[0] == 'pingback') {
 
-			if (!PingbackUtility::getRawPostData()) {
-				echo 'I need a XML-RPC pingback to work with man!';
-				die;
-			}
-			
-			Response::setFormat(Response::OUTPUT_XML | Response::RENDER_XML);
-
-			$server = new PingbackServer();
-			$server->execute(PingbackUtility::getRawPostData());
-
-			Response::stop($server->getResponse(), '');
-		}		
 		if ($this->arr_query[0] == 'rss') {
 			
 			Response::setFormat(Response::OUTPUT_XML | Response::RENDER_XML);
@@ -79,7 +65,6 @@ class blog extends base_module {
 		$str_blog_url = SiteStartEnvironment::getShortestModuleURL($this->mod_id, false, $this->arr_mod['shortcut'], $this->arr_mod['shortcut_root'], 0, false);
 		
 		SiteEndEnvironment::addHeadTag('<link rel="alternate" title="RSS Feed" type="application/rss+xml" href="'.$str_blog_url.'rss" />');
-		Response::addHeaders('X-Pingback: '.SiteStartEnvironment::getModuleURL($this->mod_id, false, 0, false).'pingback');
 		
 		SiteEndEnvironment::setModuleVariables($this->mod_id);
 		

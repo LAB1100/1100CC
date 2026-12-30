@@ -75,7 +75,7 @@ class templates extends base_module {
 				
 				foreach($arr as $path => $arr_row) {
 					
-					$return .= '<div class="template-option"><input type="radio" name="template_select" value="'.$arr_row['id'].'"'.($arr_row['id'] == $selected ? ' checked="checked"' : '').' /><div class="template-preview"'.($arr_row['name'] ? ' title="'.$arr_row['name'].'"': '').'>'.$arr_row['preview'].'</div></div>';
+					$return .= '<div class="template-option"><input type="radio" name="template_select" value="'.$arr_row['id'].'"'.($arr_row['id'] == $selected ? ' checked="checked"' : '').' /><div class="template-preview"'.($arr_row['name'] ? ' title="'.FormatHTML::escapeTitle($arr_row['name']).'"': '').'>'.$arr_row['preview'].'</div></div>';
 				}
 			
 			$return .= '</div>';

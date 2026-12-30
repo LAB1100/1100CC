@@ -2412,53 +2412,65 @@ var LOCATION = new Location();
 
 function DocumentEmbedded() {
 	
-	// Communicate as embedded/embeddee 1100CC document, authorative class
+	// Communicate as embedded 1100CC document with the embedding document (DocumentEmbedding in DocumentEmbeddingListener.js)
+	
+	const SELF = this;
+	
+	let arr_visible = false;
+	
+	this.getVisible = function() { // The part of this document visible in the embedding document
+		
+		return arr_visible;
+	};
 	
 	if (window.parent === window) {
 		return;
 	}
 	
-	const SELF = this;
-	
-	var is_embedded = false;
-	var num_height_document = 0;
+	let port = false;
+	let is_embedded = false;
+	let num_height_document = 0;
 
-	window.addEventListener('message', function(e) { // Get size messages from parent document
-				
-		if (e.data.embedding) {
-			
-			if (!is_embedded || e.data.initialise) { // Initialise embedded state
-				
-				initialiseEmbedded();
-				
-				SELF.setEmbeddingSize(e.data.initialise);
-			}
-			
-			if (e.data.embedding !== true) {
-				
-				if (e.data.embedding.height != undefined) {
-					
-					useEmbeddingSize(e.data.embedding.height);
-				}
-				
-				if (e.data.embedding.location != undefined) {
-					
-					useEmbeddingLocation(e.data.embedding.location);
-				}
-			}
+	window.addEventListener('message', function(e) { // Handshake with the parent document, everything else goes through the port
+		
+		if (e.source !== window.parent || !e.data) {
+			return;
 		}
 		
-		if (e.data.script === true) {
-
-			const str_script = 'if (typeof DocumentEmbedding != \'function\') { var DocumentEmbedding = '+DocumentEmbedding.toString()+'; } new DocumentEmbedding();';
+		if (e.data.embedding === 'hello') { // The parent arrived after this document's hello
 			
-			window.parent.postMessage({script: str_script}, '*');
+			if (document.readyState != 'loading') {
+				requestEmbedding();
+			}
+		} else if (e.data.embedding === 'connect' && e.ports[0]) {
+			
+			connect(e.ports[0]);
 		}
-	}, false);
+	});
 	
 	var requestEmbedding = function() {
 		
-		window.parent.postMessage({embedded: true, initialise: true}, '*');
+		window.parent.postMessage({embedded: 'hello'}, '*');
+	};
+	
+	var connect = function(port_new) {
+		
+		if (document.readyState == 'loading') { // Meant for a previous document, this one says hello when ready
+			
+			port_new.close();
+			return;
+		}
+		
+		if (port) {
+			port.close();
+		}
+		
+		port = port_new;
+		port.onmessage = receive;
+		
+		initialiseEmbedded();
+		
+		SELF.setEmbeddingSize(true);
 	};
 	
 	var initialiseEmbedded = function() {
@@ -2470,30 +2482,81 @@ function DocumentEmbedded() {
 		is_embedded = true;
 		document.body.classList.add('framed');
 		
-		new ResizeSensor(document.body, SELF.setEmbeddingSize);
+		new ResizeObserver(function() {
+			SELF.setEmbeddingSize();
+		}).observe(document.body);
+		
+		let is_checking_size = false;
+		
+		const func_check_size = function() { // Once for a burst of events, no animation frame: off screen those are held back
+			
+			if (is_checking_size) {
+				return;
+			}
+			
+			is_checking_size = true;
+			
+			setTimeout(function() {
+				
+				is_checking_size = false;
+				SELF.setEmbeddingSize();
+			}, 0);
+		};
+		
+		document.addEventListener('ajaxloaded', func_check_size); // New content can also overflow a box that keeps its size
+		document.addEventListener('closed', func_check_size); // Removed content, see SCRIPTER.renounceContent
+		document.addEventListener('load', func_check_size, true); // Media
+		
+		if (document.readyState != 'complete') { // Images and fonts, also when rendering is throttled
+			
+			window.addEventListener('load', function() {
+				SELF.setEmbeddingSize();
+			});
+		}
 		
 		window.addEventListener('location', function(e) {
+			
 			SELF.setEmbeddingLocation(e.detail.client, e.detail.replace);
+			func_check_size(); // Another view, its content can be already there
 		});
 	};
 	
-	this.setEmbeddingSize = function(do_initialise) { // Message size to external/parent document
+	var receive = function(e) {
 		
-		if (num_height_document == document.body.scrollHeight && !do_initialise) {
+		if (e.data.height != undefined) {
+			useEmbeddingSize(e.data.height);
+		}
+		
+		if (e.data.location != undefined) {
+			useEmbeddingLocation(e.data.location);
+		}
+		
+		if (e.data.visible != undefined) {
+			useEmbeddingVisible(e.data.visible);
+		}
+	};
+	
+	this.setEmbeddingSize = function(do_force) { // Message size to external/parent document
+		
+		if (num_height_document == document.body.scrollHeight && !do_force) {
 			return;
 		}
 		
 		num_height_document = document.body.scrollHeight;
 		
-		window.parent.postMessage({embedded: {height: num_height_document}, initialise: do_initialise}, '*');
+		port.postMessage({height: num_height_document});
 	};
 	
 	this.setEmbeddingLocation = function(str_location, do_replace) { // Message location to external/parent document
 				
-		window.parent.postMessage({embedded: {location: {client: str_location, replace: do_replace}}}, '*');
+		port.postMessage({location: {client: str_location, replace: do_replace}});
 	};
 
-	requestEmbedding();
+	if (document.readyState != 'loading') {
+		requestEmbedding();
+	} else {
+		document.addEventListener('DOMContentLoaded', requestEmbedding, {once: true});
+	}
 	
 	// Apply returned values
 	
@@ -2501,184 +2564,24 @@ function DocumentEmbedded() {
 		
 		const num_height_view = num_height;
 
-		document.body.style.setProperty('--view-height', num_height_view+'px');
+		document.documentElement.style.setProperty('--view-height', num_height_view+'px');
+		
+		SELF.setEmbeddingSize(); // Also when the ResizeObserver is held back, as in an off-screen frame
 	};
 	
 	var useEmbeddingLocation = function(str_location) {
 
 	};
+	
+	var useEmbeddingVisible = function(arr) {
+		
+		arr_visible = {top: arr.top, height: arr.height};
+		
+		document.documentElement.style.setProperty('--view-top', arr.top+'px');
+		document.documentElement.style.setProperty('--view-visible', arr.height+'px');
+	};
 }
 var DOCUMENTEMBEDDED = new DocumentEmbedded();
-
-function DocumentEmbedding() {
-	
-	// Communicate with embedded 1100CC documents
-	// Only use vanilla JavaScript
-	
-	const SELF = this;
-	
-	let num_height_window = window.innerHeight;
-
-	window.addEventListener('message', function(e) { // Get size messages from embedded document
-		
-		if (e.data.embedded) {
-			
-			const elms = document.body.querySelectorAll(DOCUMENTEMBEDDINGLISTENER.getSelector());
-
-			for (let i = 0, len = elms.length; i < len; i++) {
-				
-				const elm_found = elms[i];
-		
-				if (e.source !== elm_found.contentWindow) { // Skip message in this event listener
-					continue;
-				}
-				
-				if (e.data.initialise) {
-					initialiseEmbedded(elm_found);
-				}
-				
-				if (e.data.embedded !== true) {
-					
-					if (e.data.embedded.height != undefined) {
-						useEmbeddedSize(elm_found, e.data.embedded.height);
-					}
-					
-					if (e.data.embedded.location != undefined) {
-						useEmbeddedLocation(elm_found, e.data.embedded.location);
-					}
-				}
-			}
-		}
-	}, false);
-	
-	var initialiseEmbedded = function(elm_frame) {
-				
-		if (!elm_frame.is_embedded) { // Do not redetermine default height if previously initialised
-		
-			let num_height = elm_frame.getAttribute('height');
-			
-			if (num_height && num_height != 'auto' && num_height != '100%') {
-				
-				const arr_style = window.getComputedStyle(elm_frame);
-				num_height = parseInt(arr_style['height']);
-			} else {
-				
-				num_height = false;
-			}
-			
-			elm_frame.height_default = num_height;
-		}
-		
-		elm_frame.is_embedded = true; // Embedded document is ready and send the parent's view size 
-		
-		SELF.setEmbeddedSize(elm_frame);
-		SELF.setEmbeddedLocation(elm_frame);
-	};
-	
-	this.setEmbeddedSize = function(elm_frame) {
-		
-		const num_height_view = (!elm_frame.height_default ? num_height_window : elm_frame.height_default);
-				
-		elm_frame.contentWindow.postMessage({embedding: {height: num_height_view}}, '*');
-	};
-	
-	this.setEmbeddedLocation = function(elm_frame, str_location) {
-		
-		if (str_location == undefined) {
-			var str_location = window.location.pathname+window.location.search; // Only relative parth of the location and no client-side hash
-		}
-						
-		elm_frame.contentWindow.postMessage({embedding: {location: str_location}}, '*');
-	};
-	
-	this.requestEmbedded = function(elm_frame) {
-				
-		elm_frame.contentWindow.postMessage({embedding: true, initialise: true}, '*');
-	};
-	
-	this.requestEmbeddedAll = function() {
-			
-		const elms = document.body.querySelectorAll(DOCUMENTEMBEDDINGLISTENER.getSelector());
-
-		for (let i = 0, len = elms.length; i < len; i++) {
-			
-			const elm_frame = elms[i];
-			
-			SELF.requestEmbedded(elm_frame);
-		}
-	};
-	
-	this.setEmbeddedAllSize = function() { // Message size to embedded documents
-	
-		if (num_height_window == window.innerHeight) {
-			return;
-		}
-		
-		num_height_window = window.innerHeight;
-		
-		const elms = document.body.querySelectorAll(DOCUMENTEMBEDDINGLISTENER.getSelector());
-
-		for (let i = 0, len = elms.length; i < len; i++) {
-			
-			const elm_frame = elms[i];
-			
-			SELF.setEmbeddedSize(elm_frame);
-		}
-	};
-	
-	this.setEmbeddedAllLocation = function(str_location) { // Message location to embedded documents
-				
-		const elms = document.body.querySelectorAll(DOCUMENTEMBEDDINGLISTENER.getSelector());
-
-		for (let i = 0, len = elms.length; i < len; i++) {
-			
-			const elm_frame = elms[i];
-			
-			SELF.setEmbeddedLocation(elm_frame, str_location);
-		}
-	};
-
-	SELF.requestEmbeddedAll();
-	
-	window.addEventListener('resize', function(e) {
-		SELF.setEmbeddedAllSize();
-	});
-	window.addEventListener('location', function(e) {
-		SELF.setEmbeddedAllLocation(e.detail.client);
-	});
-	
-	// Apply returned values
-	
-	var useEmbeddedSize = function(elm_frame, num_height) {
-	
-		const num_height_embedded = (!elm_frame.height_default || num_height > elm_frame.height_default ? num_height : elm_frame.height_default);
-				
-		elm_frame.style.height = num_height_embedded+'px';
-	};
-	
-	var useEmbeddedLocation = function(elm_frame, arr_location) {
-		
-		if (!DOCUMENTEMBEDDINGLISTENER.checkLocation) {
-			return;
-		}
-		
-		const do_location = DOCUMENTEMBEDDINGLISTENER.checkLocation(arr_location, elm_frame);
-		
-		if (!do_location) {
-			return;
-		}
-		
-		const str_location = arr_location.client;
-		
-		if (arr_location.replace) {
-			window.history.replaceState('', '', str_location);
-		} else {
-			window.history.pushState('', '', str_location);
-		}
-	};
-}
-
-//var DOCUMENTEMBEDDINGLISTENER = new DocumentEmbeddingListener(); // In separate file
 
 function Assets() {
 	
@@ -3279,7 +3182,7 @@ function Assets() {
 				}
 				if (in_block) {
 					
-					sheet.insertRule(str_rule);
+					sheet.insertRule(str_rule, sheet.cssRules.length);
 					continue;
 				}
 					
@@ -3289,7 +3192,7 @@ function Assets() {
 						continue;
 					}
 					
-					sheet.insertRule(str_rule);
+					sheet.insertRule(str_rule, sheet.cssRules.length);
 					break;
 				}
 			}

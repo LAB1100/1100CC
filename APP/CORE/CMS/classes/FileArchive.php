@@ -86,11 +86,11 @@ class FileArchive {
 			
 			if (is_string($content)) {
 		
-				if (is_file($content)) {
+				if (isFile($content)) {
 					
 					$this->zip->addFile($content, $str_filename); // File
 					$this->updateStatistics();
-				} else if (is_dir($content)) {
+				} else if (isPath($content)) { // Directory
 					
 					$str_path = realpath($content);
 					

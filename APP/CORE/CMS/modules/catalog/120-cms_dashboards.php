@@ -74,10 +74,10 @@ class cms_dashboards extends base_module {
 								$arr_paths = array_unique($arr_paths);
 
 								$return .= '<tr id="x:cms_dashboards:dashboard_id-'.$arr_row['id'].'">
-									<td>'.$arr_row['name'].'</td>
-									<td><span class="info"><span class="icon" title="'.($arr_paths ? implode('<br />', $arr_paths) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
+									<td>'.strEscapeHTML($arr_row['name']).'</td>
+									<td><span class="info"><span class="icon" title="'.($arr_paths ? FormatHTML::escapeTitle(implode('<br />', $arr_paths), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span></td>
 									<td>'.$arr_row['columns'].'</td>
-									<td><span class="info"><span class="icon" title="'.($arr_row['widgets'] ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['widget_count'].'</span></span></td>
+									<td><span class="info"><span class="icon" title="'.(FormatHTML::escapeTitle($arr_row['widgets'], true) ?: getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.(int)$arr_row['widget_count'].'</span></span></td>
 									<td><input type="button" class="data edit popup dashboard_edit" value="edit" /><input type="button" class="data del msg dashboard_del" value="del" /></td>
 								</tr>';
 							}
@@ -339,7 +339,7 @@ class cms_dashboards extends base_module {
 						<ul class="title">
 							<li><span>'.$module_label.'</span></li>
 							<li><span>'.$arr_method_properties['label'].'</span></li>
-							<li><span>'.$arr_directory['path'].' / '.$row['page_name'].'</span></li>
+							<li><span>'.strEscapeHTML($arr_directory['path'].' / '.$row['page_name']).'</span></li>
 						</ul>
 						<div class="object-info">'
 							.'<label><input type="checkbox" value="1" name="widgets['.$mod_id.']['.$method.'][locked]"'.($arr_widgets[$mod_id][$method]['locked'] ? ' checked="checked"' : '').' /><span class="icon" title="Toggle: Allow widget to be moved">'.getIcon('locked').'</span></label>'

@@ -195,6 +195,11 @@ class SiteEndEnvironment {
 		}
 	}
 	
+	public static function setFeedbackSigned($str_variable, $data) {
+		
+		self::setFeedback($str_variable, SiteStartEnvironment::signFeedback($str_variable, $data), true);
+	}
+	
 	public static function getFeedback() {
 
 		return self::$arr_feedback;
@@ -232,7 +237,7 @@ class SiteEndEnvironment {
 			
 			if ($str_variable === false) {
 				unset(self::$arr_request_variables[$mod_id][$str_variable_name]);
-			} else if (!is_integer($str_variable_name)) {
+			} else if (!is_int($str_variable_name)) {
 				self::$arr_request_variables[$mod_id][$str_variable_name] = array_merge((array)self::$arr_request_variables[$mod_id][$str_variable_name], (array)$str_variable);
 			} else {
 				self::$arr_request_variables[$mod_id][] = $str_variable;

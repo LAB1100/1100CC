@@ -187,7 +187,7 @@ class cms_labels extends base_module {
 		$return = '<h1>'.getLabel('lbl_export').' - '.($id == 'cms' ? getLabel('lbl_site') : getLabel('lbl_shared')).'</h1>
 		
 		<div class="options">
-			<textarea name="csv">'.$str.'</textarea>
+			<textarea name="csv">'.strEscapeHTML($str).'</textarea>
 		</div>
 		';
 		
@@ -494,7 +494,7 @@ class cms_labels extends base_module {
 					$arr_data[] = '<input name="label_item" value="'.$arr_row[0].'" type="radio" />';
 				}
 				
-				$arr_data[] = $arr_row[0];
+				$arr_data[] = strEscapeHTML($arr_row[0]);
 				
 				for ($i = 1; $i < $num_columns; $i++) {
 					$arr_data[] = strEscapeHTML($arr_row[$i]);

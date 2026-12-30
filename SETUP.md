@@ -90,7 +90,6 @@ When your Linux distrubiton applies SELinux:
 * pgsql
 * curl
 * zip
-* xmlrpc
 * fpm or libapache2-mod
 * intl
 * bcmath

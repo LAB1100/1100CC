@@ -170,7 +170,7 @@ class intf_api_authentication extends apis {
 					</li>
 					<li>
 						<label>'.getLabel('lbl_user').'</label>
-						<div><input type="hidden" name="user_id" value="'.$arr_client['user_id'].'" /><input type="text" id="y:intf_api_authentication:lookup_user_client-'.$api_id.'" class="autocomplete" value="'.$arr_client['user_name'].'" /></div>
+						<div><input type="hidden" name="user_id" value="'.$arr_client['user_id'].'" /><input type="text" id="y:intf_api_authentication:lookup_user_client-'.$api_id.'" class="autocomplete" value="'.strEscapeHTML($arr_client['user_name']).'" /></div>
 					</li>
 					<li>
 						<label>'.getLabel('lbl_name').'</label>
@@ -252,7 +252,7 @@ class intf_api_authentication extends apis {
 				<fieldset><ul>
 					<li>
 						<label>'.getLabel('lbl_user').'</label>
-						<div><input type="hidden" name="user_id" value="'.$arr_client_user['user_id'].'" /><input type="text" id="y:intf_api_authentication:lookup_user_client_user-'.$arr_client['api_id'].'" class="autocomplete" value="'.$arr_client_user['user_name'].'" /></div>
+						<div><input type="hidden" name="user_id" value="'.$arr_client_user['user_id'].'" /><input type="text" id="y:intf_api_authentication:lookup_user_client_user-'.$arr_client['api_id'].'" class="autocomplete" value="'.strEscapeHTML($arr_client_user['user_name']).'" /></div>
 					</li>
 					<li>
 						<label>'.getLabel('lbl_valid_period').'</label>
@@ -443,7 +443,7 @@ class intf_api_authentication extends apis {
 			$sql_where = "(ac.user_id = 0 OR ac_u.id IS NOT NULL)";
 						
 			if ($arr_filter['apis']) {
-				$sql_where .= " AND ac.api_id IN (".implode(',', $arr_filter['apis']).")";
+				$sql_where .= " AND ac.api_id IN (".implode(',', arrParseRecursive($arr_filter['apis'], TYPE_INTEGER)).")";
 			}
 								 
 			$arr_datatable = cms_general::prepareDataTable($arr_sql_columns, $arr_sql_columns_search, $arr_sql_columns_as, $sql_table, $sql_index, '', '', $sql_where);
@@ -457,9 +457,9 @@ class intf_api_authentication extends apis {
 				$arr_data['attr']['data-method'] = 'view_client';
 				
 				$arr_data[] = '<span class="icon" data-category="status">'.getIcon(($arr_row['enabled'] ? 'tick' : 'min')).'</span>';
-				$arr_data[] = $arr_row['api_name'];
-				$arr_data[] = $arr_row['user_name'];
-				$arr_data[] = $arr_row['name'];
+				$arr_data[] = strEscapeHTML($arr_row['api_name']);
+				$arr_data[] = strEscapeHTML($arr_row['user_name']);
+				$arr_data[] = strEscapeHTML($arr_row['name']);
 				$arr_data[] = $arr_row['id'];
 				$arr_data[] = $arr_row['secret'];
 				$arr_data[] = '<input type="button" class="data add popup add_client_user" value="add" />';
@@ -491,7 +491,7 @@ class intf_api_authentication extends apis {
 			$sql_where = "(ac.user_id = 0 OR ac_u.id IS NOT NULL)";
 			
 			if ($arr_filter['apis']) {
-				$sql_where .= " AND ac.api_id IN (".implode(',', $arr_filter['apis']).")";
+				$sql_where .= " AND ac.api_id IN (".implode(',', arrParseRecursive($arr_filter['apis'], TYPE_INTEGER)).")";
 			}
 								 
 			$arr_datatable = cms_general::prepareDataTable($arr_sql_columns, $arr_sql_columns_search, $arr_sql_columns_as, $sql_table, $sql_index, '', '', $sql_where);
@@ -505,10 +505,10 @@ class intf_api_authentication extends apis {
 				$arr_data['attr']['data-method'] = 'view_client_user';
 				
 				$arr_data[] = '<span class="icon" data-category="status">'.getIcon(($arr_row['enabled'] ? 'tick' : 'min')).'</span>';
-				$arr_data[] = $arr_row['api_name'];
-				$arr_data[] = $arr_row['client_user_name'];
-				$arr_data[] = $arr_row['client_name'];
-				$arr_data[] = $arr_row['user_name'];
+				$arr_data[] = strEscapeHTML($arr_row['api_name']);
+				$arr_data[] = strEscapeHTML($arr_row['client_user_name']);
+				$arr_data[] = strEscapeHTML($arr_row['client_name']);
+				$arr_data[] = strEscapeHTML($arr_row['user_name']);
 				$arr_data[] = $arr_row['token'];
 				$arr_data[] = date('d-m-Y H:i:s', strtotime($arr_row['date']));
 				$arr_data[] = ($arr_row['date_valid'] ? date('d-m-Y H:i:s', strtotime($arr_row['date_valid'])) : '∞');

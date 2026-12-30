@@ -38,10 +38,10 @@ class cms_users extends base_module {
 					foreach ($arr_users as $user_id => $arr_user) {
 						
 						$return .= '<tr id="x:cms_users:user_id-'.$user_id.'">
-							<td>'.$arr_user['name'].'</td>
-							<td>'.$arr_user['uname'].'</td>
-							<td>'.$arr_user['email'].'</td>
-							<td><input type="button" class="data edit popup user_edit" value="edit" /><input type="button" class="data del msg user_del" value="del" /></td>
+							<td>'.strEscapeHTML($arr_user['name']).'</td>
+							<td>'.strEscapeHTML($arr_user['uname']).'</td>
+							<td>'.strEscapeHTML($arr_user['email']).'</td>
+							<td><input type="button" class="data edit popup user_edit" value="edit" />'.($_SESSION['CORE'] ? '<input type="button" class="data del msg user_del" value="del" />' : '').'</td>
 						</tr>';
 					}
 				$return .= '</tbody>
@@ -113,6 +113,10 @@ class cms_users extends base_module {
 						<label>'.getLabel('lbl_email').'</label>
 						<div><input type="text" name="email" value="'.strEscapeHTML($arr_user['email']).'" /></div>
 					</li>
+					'.($mode == 'my_update' || ($mode == 'user_update' && !$_SESSION['CORE']) ? '<li>
+						<label>'.getLabel('lbl_password_current').'</label>
+						<div><input type="password" name="password_current" value="" autocomplete="current-password" /></div>
+					</li>' : '').'
 					<li>
 						<label>'.getLabel('lbl_password').'</label>
 						<div><input type="password" id="password" name="password" value="" /></div>
@@ -145,6 +149,10 @@ class cms_users extends base_module {
 		
 		if ($method == "user_del" && $id > 0) {
 			
+			if (!$_SESSION['CORE']) { // Core users look after everyone else
+				error(getLabel('msg_not_allowed'), TROUBLE_ACCESS_DENIED, LOG_CLIENT);
+			}
+			
 			$res = DB::query("DELETE FROM ".DB::getTable('TABLE_CMS_USERS')." WHERE id = ".(int)$id." LIMIT 1");
 			
 			$this->message = true;
@@ -158,17 +166,39 @@ class cms_users extends base_module {
 			
 			$id = ($id ?: $_SESSION['USER_ID']);
 			
-			$res = DB::query("UPDATE ".DB::getTable(($method == 'my_update' && $_SESSION['CORE'] ? 'TABLE_CORE_USERS' : 'TABLE_CMS_USERS'))." SET
+			$is_core = ($method == 'my_update' && $_SESSION['CORE']);
+			$is_self = ($method == 'my_update' || (!$_SESSION['CORE'] && $id == $_SESSION['USER_ID'])); // Core and CMS users are numbered apart
+			$arr_user = static::getCMSUsers($id, $is_core);
+			
+			if (!$arr_user) {
+				error(getLabel('msg_missing_information'));
+			}
+			
+			$is_identity_change = ($_POST['password'] || $_POST['uname'] != $arr_user['uname'] || $_POST['email'] != $arr_user['email']);
+			
+			if ($is_identity_change && ($is_self || !$_SESSION['CORE']) && !CMSLogin::checkPassword($_POST['password_current'])) { // Core users look after everyone else
+				error(getLabel('msg_account_password_current_incorrect'), TROUBLE_ERROR, LOG_CLIENT);
+			}
+			
+			if ($_POST['password'] && !checkPasswordStrength($_POST['password'])) {
+				error(getLabel('msg_account_password_weak'), TROUBLE_ERROR, LOG_CLIENT);
+			}
+			
+			$res = DB::query("UPDATE ".DB::getTable(($is_core ? 'TABLE_CORE_USERS' : 'TABLE_CMS_USERS'))." SET
 					name = '".DBFunctions::strEscape($_POST['name'])."',
 					uname = '".DBFunctions::strEscape($_POST['uname'])."',
 					lang_code = '".DBFunctions::strEscape($_POST['lang_code'])."',
 					email = '".DBFunctions::strEscape($_POST['email'])."',
 					img = '".DBFunctions::strEscape($_POST['img'])."',
 					biography = '".DBFunctions::strEscape($_POST['biography'])."',
-					".($_POST['password'] ? "passhash = '".DBFunctions::strEscape(generateHash($_POST['password']))."'," : "")."
+					".($_POST['password'] ? "passhash = '".DBFunctions::strEscape(generateHash($_POST['password']))."', login_identifier = NULL," : "")."
 					labeler = ".DBFunctions::escapeAs($_POST['labeler'], DBFunctions::TYPE_BOOLEAN)."
 				WHERE id = ".(int)$id);
-				
+			
+			if ($_POST['password'] && $is_self) {
+				CMSLogin::renewLogin();
+			}
+			
 			if ($method == "user_update") {
 				$this->refresh = true;
 			}
@@ -180,6 +210,10 @@ class cms_users extends base_module {
 		
 			if (!$_POST['password'] || $_POST['password'] != $_POST['password_confirm'] || !$_POST['name'] || !$_POST['uname']) {
 				error(getLabel('msg_missing_information'));
+			}
+			
+			if (!checkPasswordStrength($_POST['password'])) {
+				error(getLabel('msg_account_password_weak'), TROUBLE_ERROR, LOG_CLIENT);
 			}
 		
 			$res = DB::query("INSERT INTO ".DB::getTable('TABLE_CMS_USERS')."

@@ -63,6 +63,10 @@ class HomeLogin {
 			return;
 		}
 		
+		if (!SiteStartEnvironment::checkURLLocal($str_url)) {
+			return;
+		}
+		
 		$_SESSION['RETURN_TO'] = $str_url;
 	}
 
@@ -89,6 +93,7 @@ class HomeLogin {
 	private static function updateLogin() {
 		
 		$_SESSION['CUR_USER'] = user_groups::getUserData($_SESSION['STORE_'.static::$user_group]['USER_ID'], true);
+		unset($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['passhash']);
 		
 		if (!$_SESSION['CUR_USER']) {
 			
@@ -161,6 +166,7 @@ class HomeLogin {
 			SiteStartEnvironment::rotateSession();
 			
 			$_SESSION['CUR_USER'] = user_groups::getUserData($arr_user['id'], true);
+			unset($_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')]['passhash']);
 			$_SESSION['USER_GROUP'] = static::$user_group;
 			$_SESSION['USER_ID'] = (int)$arr_user['id'];
 			$_SESSION['STORE_'.static::$user_group]['USER_ID'] = $_SESSION['USER_ID'];
@@ -202,6 +208,12 @@ class HomeLogin {
 	
 	private static function doLogout() {
 		
+		$str_token = SiteStartEnvironment::getModifierVariables('token');
+		
+		if (!is_string($str_token) || !hash_equals(static::getLogoutToken(), $str_token)) { // Check request is done this session
+			Response::location(SiteStartEnvironment::getBasePath(1, false));
+		}
+		
 		if (isset($_SESSION['STORE_'.static::$user_group]['USER_ID'])) {
 			
 			DB::setConnection(DB::CONNECT_CMS);
@@ -217,6 +229,8 @@ class HomeLogin {
 		//SiteStartEnvironment::terminateSession();
 		unset($_SESSION['STORE_'.static::$user_group]);
 		
+		SiteStartEnvironment::rotateSession();
+		
 		if ($_SESSION['RETURN_TO']) {
 			
 			$str_url = $_SESSION['RETURN_TO'];
@@ -227,6 +241,67 @@ class HomeLogin {
 		}
 		
 		Response::location($str_url);
+	}
+	
+	public static function getLogoutToken() {
+		
+		return value2Hash('logout', (string)SiteStartEnvironment::getSessionToken());
+	}
+	
+	public static function getLogoutURL($str_url = null) {
+		
+		$str_url = ($str_url ?: SiteStartEnvironment::getBasePath().'logout.l');
+		
+		return $str_url.'?'.http_build_query(['token' => static::getLogoutToken()]);
+	}
+	
+	public static function checkPassword($str_password) {
+		
+		// The user proves itself before a change that could hand over the account
+		
+		$arr_user = $_SESSION['CUR_USER'][DB::getTableName('TABLE_USERS')];
+		
+		$is_passing = Log::checkRequest('login_home', Log::parseRequestIdentifier($arr_user['uname']), 10, ['identifier' => 4, 'ip' => 5, 'ip_block' => 10, 'global' => 300]);
+		
+		if ($is_passing !== true) {
+			error(getLabel('msg_access_limit'), TROUBLE_ACCESS_DENIED, LOG_CLIENT);
+		}
+		
+		$res = DB::query("SELECT passhash FROM ".DB::getTable('TABLE_USERS')."
+			WHERE id = ".(int)$_SESSION['USER_ID']."
+				AND enabled = TRUE
+		");
+		
+		$str_passhash = ($res->getRowCount() ? $res->fetchAssoc()['passhash'] : false);
+		
+		if ($str_passhash && is_string($str_password) && $str_password !== '' && checkHash($str_password, $str_passhash) !== false) {
+			return true;
+		}
+		
+		Log::logRequest('login_home', Log::parseRequestIdentifier($arr_user['uname']));
+		
+		return false;
+	}
+	
+	public static function renewLogin() {
+		
+		// A new password ends every session of the user, but the one that set it continues
+		
+		$str_identifier = generateRandomString(10);
+		
+		DB::setConnection(DB::CONNECT_CMS);
+		
+		$res = DB::query("UPDATE ".DB::getTable('TABLE_USERS')." SET 
+				login_identifier = '".DBFunctions::strEscape($str_identifier)."'
+			WHERE id = ".(int)$_SESSION['USER_ID']
+		);
+		
+		DB::setConnection();
+		
+		SiteStartEnvironment::rotateSession();
+		
+		$_SESSION['IDENTIFIER'] = $str_identifier;
+		$_SESSION['STORE_'.$_SESSION['USER_GROUP']]['IDENTIFIER'] = $str_identifier;
 	}
 	
 	// API

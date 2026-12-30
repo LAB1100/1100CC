@@ -130,7 +130,7 @@ class cms_custom_content extends base_module {
 					</li>
 					<li>
 						<label>'.getLabel('lbl_script').'</label>
-						<div><div class="hide-edit'.(!$arr_row['script'] ? ' hide' : '').'"><textarea name="script">'.$arr_row['script'].'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></div>
+						<div><div class="hide-edit'.(!$arr_row['script'] ? ' hide' : '').'"><textarea name="script">'.strEscapeHTML($arr_row['script']).'</textarea></div><span class="icon" title="'.getLabel('inf_edit_script').'">'.getIcon('script').'</span></div>
 					</li>
 					<li>
 						<label>'.getLabel('lbl_description').'</label>
@@ -182,7 +182,7 @@ class cms_custom_content extends base_module {
 
 				$arr_data = [];
 				$arr_data['id'] = 'x:cms_custom_content:id-'.$arr_row['id'];
-				$arr_data[] = $arr_row['name'];
+				$arr_data[] = strEscapeHTML($arr_row['name']);
 				
 				$arr_pages = str2Array($arr_row['pages'], ',');
 				$arr_directories = array_filter(str2Array($arr_row['directories'], ','));
@@ -196,8 +196,8 @@ class cms_custom_content extends base_module {
 				}
 				
 				$arr_paths = array_unique($arr_paths);
-				$arr_data[] = '<span class="info"><span class="icon" title="'.(count($arr_paths) ? implode('<br />', $arr_paths) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span>';
-				$arr_data[] = $arr_row['tags'];
+				$arr_data[] = '<span class="info"><span class="icon" title="'.(count($arr_paths) ? FormatHTML::escapeTitle(implode('<br />', $arr_paths), true) : getLabel('inf_none')).'">'.getIcon('info').'</span><span>'.count($arr_paths).'</span></span>';
+				$arr_data[] = strEscapeHTML($arr_row['tags']);
 				$arr_data[] = '<input type="button" class="data edit popup edit" value="edit" /><input type="button" class="data del msg del" value="del" />';
 				$arr_datatable['output']['data'][] = $arr_data;
 			}

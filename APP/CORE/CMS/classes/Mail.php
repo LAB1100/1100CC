@@ -148,7 +148,7 @@ class Mail {
 		
 			foreach ($this->arr_attachments as $key => $value) {
 						
-				$data = (is_file($value) ? file_get_contents($value) : $value);
+				$data = (isFile($value) ? file_get_contents($value) : $value);
 				$data_encoded = chunk_split(base64_encode($data));
 				
 				$str_attachments .= '--'.$str_boundary_mixed.$EOL;

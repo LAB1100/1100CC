@@ -139,7 +139,7 @@ class calendar extends base_module {
 						if ($arr_events[$cur_date->format("Y-m-d")]) {
 							$height = (100/count($arr_events[$cur_date->format("Y-m-d")]));
 							foreach ($arr_events[$cur_date->format("Y-m-d")] as $value) {
-								$return .= '<span style="background-color: #'.$value["color"].'; height: '.$height.'%;" title="'.strEscapeHTML($value["name"]).'"></span>';
+								$return .= '<span style="background-color: #'.$value["color"].'; height: '.$height.'%;" title="'.FormatHTML::escapeTitle($value["name"]).'"></span>';
 							}
 						}
 					$return .= '</div>

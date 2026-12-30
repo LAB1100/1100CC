@@ -137,8 +137,8 @@ SetEnv ap_trust_cgilike_cl 1
 # Set always applicable headers
 Header always set X-Content-Type-Options "nosniff"
 
-# Set CSP on directly-served content. SVG: neutralise scripts.
-<FilesMatch "\.svgz?$">
+# Set CSP on directly-served content. SVG/XML: neutralise scripts.
+<FilesMatch "(?i)\.(svgz?|xml)$">
 	Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 </FilesMatch>
 

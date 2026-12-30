@@ -101,7 +101,7 @@ class messaging extends base_module {
 				$is_owner = $arr_conversation_set['participants'][$_SESSION['USER_ID']]['is_owner'];
 						
 				foreach ($arr_conversation_set['participants'] as $key => $arr_participant) {
-					$arr_participants_selected[$key] = $arr_participant['name'].($arr_participant['date_last_seen'] ? '<span title="'.getLabel('inf_last_activity').'"> ('.date('d-m H:i', strtotime($arr_participant['date_last_seen'])).')</span>' : '');
+					$arr_participants_selected[$key] = strEscapeHTML($arr_participant['name']).($arr_participant['date_last_seen'] ? '<span title="'.getLabel('inf_last_activity').'"> ('.date('d-m H:i', strtotime($arr_participant['date_last_seen'])).')</span>' : '');
 				}
 				unset($arr_participants_selected[0], $arr_participants_selected[$_SESSION['USER_ID']]); // Remove CMS and own name
 			}
@@ -240,7 +240,7 @@ class messaging extends base_module {
 				}
 			}
 			foreach ($arr_users as $row) {
-				$arr[] = ['id' => $row['id'], 'label' => $row['name'], 'value' => $row['name']];
+				$arr[] = ['id' => $row['id'], 'label' => strEscapeHTML($row['name']), 'value' => strEscapeHTML($row['name'])];
 			}
 
 			$this->html = $arr;
@@ -320,10 +320,10 @@ class messaging extends base_module {
 				$arr_data['class'] = ($arr_row['date_last_seen'] < $arr_row['last_message_activity'] ? 'unread' : '');
 				$arr_data['attr']['data-method'] = 'view';
 			
-				$arr_data[] = $arr_row['last_message_user_name'];
+				$arr_data[] = strEscapeHTML($arr_row['last_message_user_name']);
 				$arr_data[] = '<span>'.strEscapeHTML($arr_row['subject']).'</span><span class="body"> - '.strip_tags($arr_row['last_message_body']).'</span>';
 				$arr_data[] = (int)$arr_row['message_count'];
-				$arr_data[] = ($arr_row['participant_user_groups'] ? '' : $arr_row['participants']);
+				$arr_data[] = ($arr_row['participant_user_groups'] ? '' : strEscapeHTML($arr_row['participants']));
 				$arr_data[] = date('d-m-Y H:i', strtotime($arr_row['last_message_activity']));
 				$arr_data[] = ($arr_row['participant_user_groups'] ? '' : '<input type="button" class="data msg del" value="del" /><input class="multi" value="'.$arr_row['id'].'" type="checkbox" />');
 								

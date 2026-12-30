@@ -250,12 +250,12 @@ class cms_feed_entries extends base_module {
 					$arr_data[] = getLabel('lbl_no_title');
 					$arr_data['cell'][0]['attr']['class'] = 'no-title';
 				} else {
-					$arr_data[] = $arr_row['title'];
+					$arr_data[] = strEscapeHTML($arr_row['title']);
 				}
 				
 				
 				if ($arr_row['url']) {
-					$arr_data[] = '<a href="'.uris::getURL($arr_row['url']).'" target="_blank"><span class="icon">'.getIcon('linked').'</span></a>';
+					$arr_data[] = '<a href="'.strEscapeHTML(uris::getURL($arr_row['url'])).'" target="_blank"><span class="icon">'.getIcon('linked').'</span></a>';
 				} else {
 					$arr_data[] = '<span class="icon" data-category="status">'.getIcon('min').'</span>';
 				}

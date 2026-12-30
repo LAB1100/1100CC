@@ -43,14 +43,14 @@ class ImageSplitter {
 		
 	public function __construct($src) {
 		
-		if (is_resource($src)) {
+		if ($src instanceof GdImage) {
 			
 			$this->src_width = imagesx($src);
 			$this->src_height = imagesy($src);
 			if ($this->src_width && $this->src_height && !$this->src_img) {
 				$this->src_img = $src;
 			} else {
-				return false;
+				return;
 			}
 		} else if (is_file($src)) {
 			
@@ -58,13 +58,13 @@ class ImageSplitter {
 			
 			$arr_info = getimagesize($src);
 			if (!$arr_info) {
-				return false;
+				return;
 			}
 			
 			list ($this->src_width, $this->src_height, $this->src_type, $tmp1, $tmp2, $this->src_mime_type) = array_values($arr_info);
 						
 			if (!ImageResize::isSupportedImageFormat($this->src_type)) {
-				return false;
+				return;
 			}
 		}
 	}
@@ -171,9 +171,6 @@ class ImageSplitter {
 		}
 		
 		$this->output($im, $filename);
-		
-		imagedestroy($im);
-		
 	}
 	
 	public function getAllTiles($path, $prefix = 'tile', $suffix = '.png', $splitter = "-") {
@@ -190,7 +187,7 @@ class ImageSplitter {
 	public function free() {
 
 		if($this->src_img) {
-			imagedestroy($this->src_img);
+			$this->src_img = null;
 		}
 	}
 	
